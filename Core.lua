@@ -14,7 +14,7 @@ ns.DEFAULTS = {
     queue = { 0.45, 0.45, 0.45 }, other = { 0.95, 0.70, 0.10 },
   },
   -- what gets a bar
-  queue = true, start = true, caps = true, rez = true, rezWaves = true, flag = true, avbuff = true, estimate = true,
+  queue = true, start = true, caps = true, rez = true, rezWaves = true, bodyRez = true, flag = true, avbuff = true, estimate = true,
   queueSoundMaster = true,
   -- win math panel
   panel = true, panelLocked = false, panelScale = 1,

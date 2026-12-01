@@ -146,6 +146,31 @@ function R.combatLog()
 end
 ns.on("COMBAT_LOG_EVENT_UNFILTERED", function() R.combatLog() end)
 
+-- ---------------------------------------------------------------- body rez
+-- after a death the game makes you wait before you can rez at your corpse (longer after PvP deaths);
+-- a res offer from a healer runs out after 60 s
+R.OFFER = 60
+function R.bodyCheck()
+  local dead = UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")
+  if not (ns.current and ns.db and ns.db.bodyRez and dead) then B.stop("body"); B.stop("offer"); return end
+  local d = GetCorpseRecoveryDelay and ns.safe(GetCorpseRecoveryDelay()) or 0
+  if type(d) == "number" and d > 0 then
+    local cur = B.remaining("body")
+    if not cur or math.abs(cur - d) > 1 then
+      local bar = B.get("body")
+      B.start("body", "Body rez", d, 136187, "other", { max = bar and bar.duration or d, zone = true })
+    end
+  else
+    B.stop("body")
+  end
+end
+ns.on("RESURRECT_REQUEST", function()
+  if ns.current and ns.db.bodyRez then B.start("offer", "Res offer expires", R.OFFER, 135955, "other", { zone = true }) end
+end)
+for _, e in ipairs({ "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "CORPSE_IN_RANGE", "CORPSE_OUT_OF_RANGE" }) do
+  ns.on(e, function() R.bodyCheck() end)
+end
+
 -- tick the bars and pick up death timers while dead
 local f = CreateFrame("Frame")
 local acc = 0
@@ -155,5 +180,6 @@ f:SetScript("OnUpdate", function(_, e)
   acc = 0
   if not ns.current then return end
   if UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then R.selfCheck() end
+  R.bodyCheck()
   R.update()
 end)

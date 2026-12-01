@@ -65,6 +65,7 @@ function GetInstanceInfo() return unpack(M.world.instance) end
 function UnitFactionGroup() return M.world.faction end
 function UnitIsDeadOrGhost() return M.world.dead end
 function GetAreaSpiritHealerTime() return M.world.healer end
+function GetCorpseRecoveryDelay() return M.world.corpse or 0 end
 C_UIWidgetManager = {
   GetDoubleStatusBarWidgetVisualizationInfo = function(id) local w = M.world.widgets[id]; return w and w.double end,
   GetDoubleStateIconRowVisualizationInfo = function(id) local w = M.world.widgets[id]; return w and w.icons end,

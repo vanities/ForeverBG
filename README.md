@@ -18,6 +18,7 @@ Timer bars:
 - base, tower and graveyard captures
 - spirit-healer resurrection wave
 - **rez waves at each graveyard** - "Enemy rez: Farm 0:12" / "Our rez: Stables", learned when you die there or see a spirit guide rez people near you; loops every 30 s
+- **body rez** - how long until you can rez at your corpse, and when a res offer runs out
 - flag respawn
 - AV general buffs
 - final score

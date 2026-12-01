@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.1
+- Body rez: a bar for the wait before you can rez at your corpse, and one for a res offer running out (60 s).
+  Toggle: "Body rez" in /fbg.
+
 ## v1.1.0
 - Rez waves: a looping 30 s bar per graveyard showing when and where each side comes back
   ("Enemy rez: Farm", "Our rez: Stables"). A graveyard's cycle is learned when you die there or
