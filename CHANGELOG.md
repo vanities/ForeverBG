@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.0.1
+- Right-click a timer bar, the drag handle or the win math panel to open settings.
+
 ## v1.0.0
 - First release: win math panel (Arathi Basin "hold N bases to win", final score, take-more / can-lose),
   Warsong Gulch score + "next cap wins", Alterac Valley general buff counts, Darkspear Islands score race.
