@@ -1,4 +1,4 @@
-## Interface: 16001, 120107
+## Interface: 16001
 ## Title: Forever BG
 ## Notes: Battleground timers and win math for WoW Forever: "hold 3 bases to win", final score, capture/queue/resurrection timers.
 ## Author: vanities
