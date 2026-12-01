@@ -1,3 +1,5 @@
+<p align="center"><img src="media/logo.png" width="160" alt="Forever BG logo"></p>
+
 # Forever BG
 
 Battleground timers and **win math** for WoW Forever.
