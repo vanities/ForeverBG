@@ -8,6 +8,7 @@
 ## X-Category: Battlegrounds/PvP
 ## X-License: MIT
 ## X-Website: https://github.com/vanities/ForeverBG
+## X-Curse-Project-ID: 1845304
 
 Core.lua
 WinMath.lua
