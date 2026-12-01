@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.2
+- The win math panel's background now fits its longest line; the drag handle fits its label.
+- Tagged for WoW Forever only.
+
 ## v1.0.1
 - Right-click a timer bar, the drag handle or the win math panel to open settings.
 

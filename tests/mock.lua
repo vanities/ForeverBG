@@ -25,6 +25,9 @@ local function obj(kind)
     if k == "HookScript" then return function(s, n, fn) s.scripts[n] = fn end end
     if k == "RegisterEvent" then return function(s, e) s.events[e] = true end end
     if k == "SetText" then return function(s, v) s.text = v end end
+    if k == "GetStringWidth" then return function(s) return s.text and #tostring(s.text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) * 6 or 0 end end
+    if k == "SetWidth" then return function(s, w) s.width = w end end
+    if k == "GetWidth" then return function(s) return s.width end end
     if k == "GetText" then return function(s) return s.text end end
     if k == "SetValue" then return function(s, v) s.value = v; if s.scripts.OnValueChanged then s.scripts.OnValueChanged(s, v) end end end
     if k == "GetValue" then return function(s) return s.value end end

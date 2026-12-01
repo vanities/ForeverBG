@@ -210,6 +210,16 @@ test("right-click on a bar, the drag handle or the panel opens settings", functi
   ForeverBGPanel.scripts.OnMouseUp(ForeverBGPanel, "LeftButton"); ok(not ForeverBGOptions.shown, "left-click opened settings")
 end)
 
+test("panel background grows to fit the longest line", function()
+  local ns = M.boot()
+  M.ab(1000, 1000, 2, 3); M.fire("PLAYER_ENTERING_WORLD"); M.advance(1.1)
+  ns.Panel.set("short", string.rep("x", 80))
+  eq(ForeverBGPanel.width, 80 * 6 + ns.Panel.PAD)
+  ns.Panel.set("hi")
+  eq(ForeverBGPanel.width, ns.Panel.MIN_W, "never narrower than the minimum")
+  ok(ForeverBGAnchor.width >= #ForeverBGAnchor.label.text * 6, "drag handle narrower than its label")
+end)
+
 io.write("\nSettings\n")
 test("defaults fill in, saved choices survive", function()
   local ns = M.boot({ width = 300, colors = { horde = { 1, 0, 0 } } })

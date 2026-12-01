@@ -42,7 +42,18 @@ function P.set(l1, l2, l3)
   f.lines[1]:SetText(l1); f.lines[2]:SetText(l2 or ""); f.lines[3]:SetText(l3 or "")
   local n = l3 and l3 ~= "" and 3 or (l2 and l2 ~= "" and 2 or 1)
   f:SetHeight(10 + n * 15)
+  P.fit()
   f:Show()
+end
+-- background as wide as the longest line plus padding
+P.PAD, P.MIN_W = 32, 220
+function P.fit()
+  local w = 0
+  for i = 1, 3 do
+    local sw = f.lines[i].GetStringWidth and f.lines[i]:GetStringWidth()
+    if type(sw) == "number" and sw > w then w = sw end
+  end
+  f:SetWidth(math.max(P.MIN_W, math.ceil(w) + P.PAD))
 end
 function P.hide() f:Hide(); P.lastWinner = nil end
 function P.text(i) return f.lines[i]:GetText() end

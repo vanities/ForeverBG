@@ -183,7 +183,8 @@ function B.applySettings()
   local d = ns.db
   if not d then return end
   anchor:SetScale(d.scale or 1)
-  anchor:SetWidth(d.width)
+  local lw = anchor.label.GetStringWidth and anchor.label:GetStringWidth()
+  anchor:SetWidth(math.max(d.width, (type(lw) == "number" and lw or 0) + 16))
   if d.pos then anchor:ClearAllPoints(); anchor:SetPoint(d.pos[1], UIParent, d.pos[2], d.pos[3], d.pos[4]) end
   B.refreshAnchor()
   anchor:Show()
