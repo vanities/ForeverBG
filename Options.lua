@@ -35,6 +35,7 @@ O.LAYOUT = {
   { "check", "start", "Battle begins countdown" },
   { "check", "caps", "Base / tower / graveyard captures" },
   { "check", "rez", "Spirit healer resurrection wave" },
+  { "check", "rezWaves", "Rez waves at each graveyard (ours + enemy)" },
   { "check", "flag", "Flag respawn (WSG, Darkspear Islands)" },
   { "check", "avbuff", "Alterac Valley general buffs at 20:00" },
   { "check", "estimate", "Final score bar" },

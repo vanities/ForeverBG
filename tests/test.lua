@@ -185,6 +185,72 @@ test("battle begins + resurrection", function()
   M.world.dead = false; M.fire("PLAYER_ALIVE")
   eq(ns.Bars.get("rez"), nil)
 end)
+-- AB with the farm held by the Alliance and the stables by the Horde; you stand at the farm
+local function abMap()
+  M.world.pois = {
+    [1] = { name = "Farm", textureIndex = 33, position = M.vec({ 0.5, 0.6 }) },
+    [2] = { name = "Stables", textureIndex = 40, position = M.vec({ 0.3, 0.3 }) },
+  }
+  M.world.pos = { 0.51, 0.6 }
+end
+test("rez waves: your own death learns your graveyard's cycle", function()
+  local ns = M.boot()
+  M.ab(0, 0, 1, 1); abMap(); M.fire("PLAYER_ENTERING_WORLD")
+  M.world.pos = { 0.3, 0.31 }
+  M.world.dead, M.world.healer = true, 12
+  M.fire("AREA_SPIRIT_HEALER_IN_RANGE")
+  local w = ns.Rez.waves.Stables
+  ok(w and w.owner == "horde", "learned the stables as a horde graveyard")
+  eq(ns.Bars.get("wave:Stables"), nil, "your own Resurrection bar covers it while you wait")
+  M.world.healer = 0; M.advance(12)                       -- the wave rezzes you
+  M.world.dead = false; M.fire("PLAYER_ALIVE"); M.advance(1)
+  local bar = ns.Bars.get("wave:Stables")
+  ok(bar, "wave bar after you rez"); eq(bar.label, "Our rez: Stables")
+  ok(math.abs(ns.Bars.remaining("wave:Stables") - 29) < 0.6, "next wave 30 s after the one that rezzed you: " .. ns.Bars.remaining("wave:Stables"))
+  M.advance(45)
+  local left = ns.Bars.remaining("wave:Stables")
+  ok(left and left > 0 and left <= 30, "the bar loops every 30 s")
+end)
+test("rez waves: a spirit guide's resurrect in the combat log marks the enemy wave", function()
+  local ns = M.boot()
+  M.ab(0, 0, 1, 1); abMap(); M.fire("PLAYER_ENTERING_WORLD")
+  M.world.cleu = { 0, "SPELL_CAST_SUCCESS", false, "Creature-0-1-529-1-13116-0001", "Spirit Guide", 0, 0, nil, nil, 0, 0, 22012 }
+  M.fire("COMBAT_LOG_EVENT_UNFILTERED")
+  M.advance(0.5)
+  local bar = ns.Bars.get("wave:Farm")
+  ok(bar, "farm wave"); eq(bar.label, "Enemy rez: Farm"); eq(bar.colorID, "alliance")
+  ok(math.abs(ns.Bars.remaining("wave:Farm") - 29.5) < 0.6)
+  -- other combat log lines are ignored
+  M.world.cleu = { 0, "SPELL_DAMAGE", false, "Player-1-2", "x" }; M.fire("COMBAT_LOG_EVENT_UNFILTERED")
+  M.world.cleu = { 0, "SPELL_CAST_SUCCESS", false, "Creature-0-1-529-1-999-0001", "x", 0, 0, nil, nil, 0, 0, 22012 }
+  M.fire("COMBAT_LOG_EVENT_UNFILTERED")
+  local n = 0; for _ in pairs(ns.Rez.waves) do n = n + 1 end; eq(n, 1)
+end)
+test("rez waves: a base changing hands forgets its cycle; leaving clears all", function()
+  local ns = M.boot()
+  M.ab(0, 0, 1, 1); abMap(); M.fire("PLAYER_ENTERING_WORLD")
+  M.world.cleu = { 0, "SPELL_RESURRECT", false, "Creature-0-1-529-1-13116-0001", "Spirit Guide" }
+  M.fire("COMBAT_LOG_EVENT_UNFILTERED"); ok(ns.Rez.waves.Farm)
+  M.world.pois[1].textureIndex = 34; M.fire("AREA_POIS_UPDATED")   -- horde assaults the farm
+  eq(ns.Rez.waves.Farm, nil); eq(ns.Bars.get("wave:Farm"), nil)
+  M.world.instance = { "Orgrimmar", "none", 0, "", 0, 0, false, 1 }; M.fire("PLAYER_ENTERING_WORLD")
+  eq(next(ns.Rez.waves), nil); eq(ns.Bars.get("wave:Farm"), nil)
+end)
+test("rez waves: no position -> named by side (WSG); off when the option is off", function()
+  local ns = M.boot()
+  M.world.instance = { "Warsong Gulch", "pvp", 0, "", 20, 0, false, 489 }; M.fire("PLAYER_ENTERING_WORLD")
+  M.world.cleu = { 0, "SPELL_RESURRECT", false, "Creature-0-1-489-1-13117-0001", "Spirit Guide" }
+  M.fire("COMBAT_LOG_EVENT_UNFILTERED"); M.advance(0.5)
+  local bar = ns.Bars.get("wave:Horde graveyard"); ok(bar); eq(bar.label, "Our rez: Horde graveyard")
+  ns.db.rezWaves = false; M.advance(0.5); eq(ns.Bars.get("wave:Horde graveyard"), nil)
+end)
+test("rez waves: nothing outside a battleground", function()
+  local ns = M.boot()
+  M.world.instance = { "Orgrimmar", "none", 0, "", 0, 0, false, 1 }; M.fire("PLAYER_ENTERING_WORLD")
+  M.world.cleu = { 0, "SPELL_RESURRECT", false, "Creature-0-1-489-1-13117-0001", "Spirit Guide" }
+  M.fire("COMBAT_LOG_EVENT_UNFILTERED"); M.advance(1)
+  eq(next(ns.Rez.waves), nil)
+end)
 test("clicking a bar reports it to the instance group", function()
   local ns = M.boot()
   local b = ns.Bars.start("x", "Stables", 42, 1, "horde")

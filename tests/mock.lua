@@ -77,7 +77,13 @@ C_UIWidgetManager = {
     return out
   end,
 }
-C_Map = { GetBestMapForUnit = function() return M.world.map end }
+local function vec(p) return p and { GetXY = function() return p[1], p[2] end } end
+M.vec = vec
+C_Map = {
+  GetBestMapForUnit = function() return M.world.map end,
+  GetPlayerMapPosition = function() return vec(M.world.pos) end,
+}
+function CombatLogGetCurrentEventInfo() return unpack(M.world.cleu or {}) end
 C_AreaPoiInfo = {
   GetAreaPOIForMap = function() local ids = {}; for id in pairs(M.world.pois) do ids[#ids + 1] = id end; table.sort(ids); return ids end,
   GetAreaPOIInfo = function(_, id) return M.world.pois[id] end,

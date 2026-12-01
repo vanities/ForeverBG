@@ -17,6 +17,7 @@ Timer bars:
 - battle start
 - base, tower and graveyard captures
 - spirit-healer resurrection wave
+- **rez waves at each graveyard** - "Enemy rez: Farm 0:12" / "Our rez: Stables", learned when you die there or see a spirit guide rez people near you; loops every 30 s
 - flag respawn
 - AV general buffs
 - final score

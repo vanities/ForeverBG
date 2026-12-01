@@ -14,7 +14,7 @@ ns.DEFAULTS = {
     queue = { 0.45, 0.45, 0.45 }, other = { 0.95, 0.70, 0.10 },
   },
   -- what gets a bar
-  queue = true, start = true, caps = true, rez = true, flag = true, avbuff = true, estimate = true,
+  queue = true, start = true, caps = true, rez = true, rezWaves = true, flag = true, avbuff = true, estimate = true,
   queueSoundMaster = true,
   -- win math panel
   panel = true, panelLocked = false, panelScale = 1,
@@ -91,6 +91,7 @@ local function leave()
     local m = ns.current
     ns.current = nil
     if m.exit then pcall(m.exit, m) end
+    if ns.Rez then ns.Rez.reset() end
     if ns.Bars then ns.Bars.stopWhere(function(b) return b.zone end) end
     if ns.Panel then ns.Panel.hide() end
   end

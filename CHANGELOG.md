@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.0
+- Rez waves: a looping 30 s bar per graveyard showing when and where each side comes back
+  ("Enemy rez: Farm", "Our rez: Stables"). A graveyard's cycle is learned when you die there or
+  when a spirit guide near you resurrects people. A base changing hands resets its cycle.
+  Toggle: "Rez waves at each graveyard" in /fbg.
+
 ## v1.0.2
 - The win math panel's background now fits its longest line; the drag handle fits its label.
 - Tagged for WoW Forever only.
