@@ -1,0 +1,21 @@
+# Push a tag like v1.0.0 -> tests run, then the zip is built and uploaded to CurseForge and GitHub Releases.
+# Needs the repo secret CF_API_KEY (CurseForge API token) and "## X-Curse-Project-ID:" in ForeverBG.toc.
+name: release
+on:
+  push:
+    tags: ["v*"]
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+      GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: sudo apt-get update && sudo apt-get install -y lua5.1
+      - run: lua5.1 tests/test.lua
+      - uses: BigWigsMods/packager@v2

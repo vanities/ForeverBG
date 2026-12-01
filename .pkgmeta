@@ -1,0 +1,6 @@
+package-as: ForeverBG
+
+ignore:
+  - tests
+  - README.md
+  - .github

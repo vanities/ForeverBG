@@ -1,0 +1,47 @@
+# Forever BG
+
+Battleground timers and **win math** for WoW Forever.
+
+Instead of just a final-score guess, Forever BG tells you what to *do*:
+
+- **Arathi Basin**: "Hold 3 bases to win (you have 2)", "Take 1 more", "Can lose 1 base and still win",
+  and "Winning in 4:10 - 2000 to 1640", using Forever's per-team tick rates.
+- **Warsong Gulch**: the score, and "your next cap wins" / "their next cap wins - stop it".
+- **Alterac Valley**: how many buffs each general gets at 20:00 and how many bunkers or towers are left to burn.
+- **Darkspear Islands**: learns each side's tick rate and projects the finish.
+
+Timer bars:
+- queue wait and time left to enter
+- battle start
+- base, tower and graveyard captures
+- spirit-healer resurrection wave
+- flag respawn
+- AV general buffs
+- final score
+
+Click a bar to post its time to your team. Raid-warning alerts fire when the game flips. Nothing shows outside a battleground except your queue timers.
+
+## Commands
+
+| | |
+|---|---|
+| `/fbg` | settings |
+| `/fbg lock` / `unlock` | lock or move the bars and panel |
+| `/fbg test` | show sample bars and panel |
+| `/fbg reset` | reset all settings |
+| `/fbg dump` | save the current score widgets (for bug reports) |
+
+## Safe with this client's chat
+
+WoW Forever marks chat messages as "secret". Addons that read them can break the chat window.
+Forever BG never reads chat: everything comes from the score widgets and the map.
+
+## Development
+
+```
+lua5.1 tests/test.lua
+```
+
+Releases: push a `v*` tag; GitHub Actions runs the tests and uploads to CurseForge.
+
+MIT licensed.

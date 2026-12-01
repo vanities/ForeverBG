@@ -1,0 +1,78 @@
+-- Forever BG: the win-math panel (a few lines under the score) + "the game just flipped" alerts
+local _, ns = ...
+ns = ns or ForeverBG
+local P = {}
+ns.Panel = P
+
+local f = CreateFrame("Frame", "ForeverBGPanel", UIParent)
+P.frame = f
+f:SetSize(320, 54)
+f:SetPoint("TOP", UIParent, "TOP", 0, -78)
+f:SetMovable(true); f:SetClampedToScreen(true); f:RegisterForDrag("LeftButton")
+f.bg = f:CreateTexture(nil, "BACKGROUND"); f.bg:SetAllPoints(); f.bg:SetColorTexture(0, 0, 0, 0.45)
+f:SetScript("OnDragStart", function(s) s:StartMoving() end)
+f:SetScript("OnDragStop", function(s)
+  s:StopMovingOrSizing()
+  local p, _, rp, x, y = s:GetPoint()
+  ns.db.panelPos = { p, rp, x, y }
+end)
+f.lines = {}
+for i = 1, 3 do
+  local fs = f:CreateFontString(nil, "OVERLAY", i == 1 and "GameFontNormal" or "GameFontHighlightSmall")
+  if i == 1 then fs:SetPoint("TOP", 0, -4) else fs:SetPoint("TOP", f.lines[i - 1], "BOTTOM", 0, -2) end
+  f.lines[i] = fs
+end
+f:Hide()
+
+function P.applySettings()
+  local d = ns.db
+  if not d then return end
+  f:SetScale(d.panelScale or 1)
+  if d.panelPos then f:ClearAllPoints(); f:SetPoint(d.panelPos[1], UIParent, d.panelPos[2], d.panelPos[3], d.panelPos[4]) end
+  f:EnableMouse(not d.panelLocked)
+  f.bg:SetShown(not d.panelLocked)
+  if not (ns.current or P.testing) then f:Hide() end
+  if not d.panel then f:Hide() end
+end
+
+-- show up to three lines (nil hides the panel)
+function P.set(l1, l2, l3)
+  if not ns.db.panel or not l1 or not (ns.current or P.testing) then f:Hide(); return end
+  f.lines[1]:SetText(l1); f.lines[2]:SetText(l2 or ""); f.lines[3]:SetText(l3 or "")
+  local n = l3 and l3 ~= "" and 3 or (l2 and l2 ~= "" and 2 or 1)
+  f:SetHeight(10 + n * 15)
+  f:Show()
+end
+function P.hide() f:Hide(); P.lastWinner = nil end
+function P.text(i) return f.lines[i]:GetText() end
+
+-- alert once when the projected winner changes (not on the first reading)
+function P.winner(who)
+  if who == "us" or who == "them" then
+    if P.lastWinner and P.lastWinner ~= who then
+      if who == "us" then ns.alert("You're now WINNING", 0.3, 1, 0.3) else ns.alert("You're now LOSING", 1, 0.3, 0.3) end
+    end
+    P.lastWinner = who
+  end
+end
+
+-- the "Final: x - y" bar, coloured for the winning side
+function P.estimateBar(who, secs, finalUs, finalThem)
+  if not ns.db.estimate or not who or who == "tie" or not secs or secs <= 0 or secs == math.huge then
+    ns.Bars.stop("estimate"); return
+  end
+  local mine = ns.myFaction() == "Alliance" and "alliance" or "horde"
+  local theirs = mine == "alliance" and "horde" or "alliance"
+  local label = string.format("Final: %d - %d", finalUs, finalThem)
+  local bar = ns.Bars.get("estimate")
+  local left = ns.Bars.remaining("estimate")
+  if not bar or bar.label ~= label or math.abs((left or 0) - secs) > 3 then
+    ns.Bars.start("estimate", label, secs, who == "us" and 132485 or 132486, who == "us" and mine or theirs, { zone = true })
+  end
+end
+
+function P.test()
+  P.testing = true
+  P.set("|cff33ff33Hold 3 bases to win|r  (you have 3)", "|cff33ff33Winning|r in 4:10  -  2000 to 1640", "Can lose 0 bases and still win")
+  if C_Timer then C_Timer.After(15, function() P.testing = false; if not ns.current then P.hide() end end) end
+end

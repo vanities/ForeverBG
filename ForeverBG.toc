@@ -1,0 +1,18 @@
+## Interface: 16001, 120107
+## Title: Forever BG
+## Notes: Battleground timers and win math for WoW Forever: "hold 3 bases to win", final score, capture/queue/resurrection timers.
+## Author: vanities
+## Version: @project-version@
+## SavedVariables: ForeverBGDB
+## IconTexture: Interface\Icons\INV_BannerPVP_01
+## X-Category: Battlegrounds/PvP
+## X-License: MIT
+## X-Website: https://github.com/vanities/ForeverBG
+
+Core.lua
+WinMath.lua
+Bars.lua
+Timers.lua
+Panel.lua
+Battlegrounds.lua
+Options.lua
