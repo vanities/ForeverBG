@@ -58,7 +58,7 @@ function M.reset()
   M.world = {
     instance = { "Arathi Basin", "pvp", 0, "", 15, 0, false, 529 }, faction = "Horde",
     widgets = {}, pois = {}, map = 1461, queues = {}, dead = false, healer = 0, matchTime = nil,
-    sent = {}, warnings = {}, sounds = 0,
+    sent = {}, opened = {}, warnings = {}, sounds = 0,
   }
 end
 function GetInstanceInfo() return unpack(M.world.instance) end
@@ -101,6 +101,7 @@ function IsShiftKeyDown() return M.world.shift end
 function IsInRaid() return false end
 LE_PARTY_CATEGORY_INSTANCE = 2
 function SendChatMessage(msg, ch) M.world.sent[#M.world.sent + 1] = { msg, ch } end
+function ChatFrame_OpenChat(text) M.world.opened[#M.world.opened + 1] = text end
 RaidWarningFrame = {}
 function RaidNotice_AddMessage(_, text) M.world.warnings[#M.world.warnings + 1] = text end
 SOUNDKIT = { RAID_WARNING = 8959, PVP_THROUGH_QUEUE = 8459 }

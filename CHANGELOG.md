@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.4
+- Shift-clicking a bar now puts its time in your chat box (addressed to battleground / raid / party chat): press Enter
+  to send. The game blocks addons from sending chat in battlegrounds ("Interface action failed because of an AddOn").
+
 ## v1.1.3
 - Posting a bar's time to chat is now Shift-click (a plain click does nothing), so stray clicks don't spam.
 

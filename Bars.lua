@@ -53,9 +53,13 @@ local function report(bar)
   local channel = (IsInGroup and LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE)) and "INSTANCE_CHAT"
                or (IsInRaid and IsInRaid()) and "RAID" or (IsInGroup and IsInGroup()) and "PARTY" or nil
   if not channel then ns.say(msg); return end
-  local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
-  if send then send(msg, channel) end
+  -- This client blocks addons from sending chat inside battlegrounds ("Interface action failed because of an
+  -- AddOn"), so the message goes into your chat box, addressed to the right channel: press Enter to send it.
+  local open = (ChatFrameUtil and ChatFrameUtil.OpenChat) or ChatFrame_OpenChat
+  if open then open(B.SLASH[channel] .. msg); return end
+  ns.say(msg)
 end
+B.SLASH = { INSTANCE_CHAT = "/i ", RAID = "/raid ", PARTY = "/p " }
 
 local function newBar()
   local f = CreateFrame("Button", nil, anchor)
@@ -75,7 +79,7 @@ local function newBar()
   f:SetScript("OnEnter", function(s)
     if not GameTooltip then return end
     GameTooltip:SetOwner(s, "ANCHOR_RIGHT"); GameTooltip:AddLine(s.label)
-    if ns.db.report then GameTooltip:AddLine("Shift-click: tell your team", 1, 1, 1) end
+    if ns.db.report then GameTooltip:AddLine("Shift-click: put it in chat (Enter sends)", 1, 1, 1) end
     GameTooltip:AddLine("Right-click: settings", 1, 1, 1)
     GameTooltip:Show()
   end)
