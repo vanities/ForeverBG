@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.2.2
+- Fix: Shift/Ctrl-clicking a bar while battleground chat was locked broke chat for the rest of the session
+  (item links and messages failing). ForeverBG no longer touches the chat box at all: while the game has addon
+  chat locked, the click shows the line only to you.
+
 ## v1.2.1
 - While this client has addon chat locked (battlegrounds), Shift/Ctrl-click hands the line to the chat box again -
   the one way that got it posted in game (Capping's own click-to-chat does nothing on Forever: its issue #189).

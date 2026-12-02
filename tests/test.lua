@@ -261,11 +261,11 @@ test("bar clicks like Capping: Shift = /say, Ctrl = battleground chat; plain cli
   eq(M.world.sent[1][2], "SAY"); eq(M.world.sent[1][1], "ForeverBG: 0:42 - Stables (Horde)")
   M.world.shift = false; IsControlKeyDown = function() return true end
   b.scripts.OnMouseUp(b, "LeftButton"); eq(M.world.sent[2][2], "INSTANCE_CHAT")
-  -- addon chat locked (battlegrounds on Forever): hand it to the chat box, never send directly
+  -- addon chat locked (battlegrounds on Forever): never send, never touch the chat box (it taints it) - just show you
   C_ChatInfo = { InChatMessagingLockdown = function() return true end, SendChatMessage = function() error("sent while locked") end }
-  b.scripts.OnMouseUp(b, "LeftButton"); eq(M.world.opened[1], "/i ForeverBG: 0:42 - Stables (Horde)"); eq(#M.world.sent, 2)
   local n = #M.printed
-  M.fire("ADDON_ACTION_BLOCKED", "ForeverBG", "UNKNOWN()"); eq(#M.printed, n, "no nagging right after the chat-box hand-off")
+  b.scripts.OnMouseUp(b, "LeftButton"); eq(#M.world.opened, 0, "opened the chat box"); eq(#M.world.sent, 2)
+  ok(M.printed[n + 1]:find("ForeverBG: 0:42 - Stables (Horde)", 1, true), "showed it locally")
   C_ChatInfo = nil
   -- settings: step Ctrl through battleground chat -> nothing
   SlashCmdList.FOREVERBG("")

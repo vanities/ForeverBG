@@ -132,8 +132,6 @@ ns.on("PLAYER_LEAVING_WORLD", function() leave() end)
 local function blocked(_, addon, fn)
   if addon ~= ADDON and addon ~= "ForeverBG" then return end
   if ns.db then ns.db.lastBlocked = tostring(ns.safe(fn) or "?") end
-  -- the chat-box hand-off for a bar click is known to trip this while still posting the line: don't nag about it
-  if ns.Bars and ns.Bars.viaChatBox and GetTime() - ns.Bars.viaChatBox < 2 then return end
   ns.say("|cffff6060the game blocked " .. tostring(ns.safe(fn) or "an action") .. "|r - please report this")
   if ns.db then ns.db.lastBlocked = tostring(ns.safe(fn) or "?") end
 end
