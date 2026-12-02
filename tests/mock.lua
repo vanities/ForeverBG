@@ -96,10 +96,10 @@ function GetBattlefieldStatus(i) local q = M.world.queues[i]; return q.status, q
 function GetBattlefieldPortExpiration(i) return M.world.queues[i].port or 0 end
 function GetBattlefieldEstimatedWaitTime(i) return (M.world.queues[i].est or 0) * 1000 end
 function GetBattlefieldTimeWaited(i) return (M.world.queues[i].waited or 0) * 1000 end
-function IsInGroup() return true end
+function IsInGroup(cat) return cat == 2 end   -- in a battleground group only
 function IsShiftKeyDown() return M.world.shift end
 function IsInRaid() return false end
-LE_PARTY_CATEGORY_INSTANCE = 2
+LE_PARTY_CATEGORY_INSTANCE = nil   -- not defined on this client
 function SendChatMessage(msg, ch) M.world.sent[#M.world.sent + 1] = { msg, ch } end
 function ChatFrame_OpenChat(text) M.world.opened[#M.world.opened + 1] = text end
 RaidWarningFrame = {}

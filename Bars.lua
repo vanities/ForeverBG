@@ -50,9 +50,11 @@ local function report(bar)
   if not ns.db.report then return end
   local left = bar.paused and "" or (" " .. ns.mmss(bar.expire - GetTime()))
   local msg = "Forever BG: " .. bar.label .. left
-  local channel = (IsInGroup and LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE)) and "INSTANCE_CHAT"
-               or (IsInRaid and IsInRaid()) and "RAID" or (IsInGroup and IsInGroup()) and "PARTY" or nil
-  if not channel then ns.say(msg); return end
+  -- battleground group = party category 2 (LE_PARTY_CATEGORY_INSTANCE isn't defined on every client, and without
+  -- it the message went to RAID, which a battleground refuses); then raid, then party (category 1)
+  local channel = (IsInGroup and IsInGroup(2)) and "INSTANCE_CHAT"
+               or (IsInRaid and IsInRaid()) and "RAID" or (IsInGroup and IsInGroup(1)) and "PARTY" or nil
+  if not channel then ns.say(msg .. "  (not in a group - only you see this)"); return end
   -- the way DBM's timer bars announce: typing in the chat box? the text goes in there; else straight to the group
   local box = ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow()
   if box and box.Insert then box:Insert(msg); return end

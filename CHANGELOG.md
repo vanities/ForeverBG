@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.7
+- Fix: Shift-click on a bar now really posts to battleground chat. The battleground group check used a constant this
+  client doesn't define, so the message went to raid chat, which a battleground refuses.
+
 ## v1.1.6
 - Capture bars turn a warning color (yellow, changeable) for their last 10 seconds: still time to retake the base
   before it turns. Toggle: "Capture bars change color in their last 10 s" in /fbg.
