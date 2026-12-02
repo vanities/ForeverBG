@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.6
+- Capture bars turn a warning color (yellow, changeable) for their last 10 seconds: still time to retake the base
+  before it turns. Toggle: "Capture bars change color in their last 10 s" in /fbg.
+
 ## v1.1.5
 - Shift-click a bar works the way DBM's timer bars do: posts to battleground / raid / party chat, or drops the
   text into your chat box if you're typing. Bars take the click as a mouse-up on a plain frame (like DBM).

@@ -116,7 +116,7 @@ function T.scanPOIs(prime)
       local side = T.CONTESTED[icon]
       local key = "cap:" .. name
       if side and not prime and before and ns.db.caps then
-        B.start(key, name, T.capTime, "poi:" .. icon, side, { zone = true })
+        B.start(key, name, T.capTime, "poi:" .. icon, side, { zone = true, warn = 10 })
       elseif not side then
         B.stop(key)
       end

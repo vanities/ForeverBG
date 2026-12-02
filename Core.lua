@@ -12,9 +12,10 @@ ns.DEFAULTS = {
   colors = {
     alliance = { 0.20, 0.45, 1.00 }, horde = { 0.90, 0.15, 0.15 },
     queue = { 0.45, 0.45, 0.45 }, other = { 0.95, 0.70, 0.10 },
+    warn = { 1.00, 0.95, 0.20 },   -- a capture's last 10 seconds: still time to retake it
   },
   -- what gets a bar
-  queue = true, start = true, caps = true, rez = true, rezWaves = true, bodyRez = true, flag = true, avbuff = true, estimate = true,
+  queue = true, start = true, caps = true, rez = true, capWarn = true, rezWaves = true, bodyRez = true, flag = true, avbuff = true, estimate = true,
   queueSoundMaster = true,
   -- win math panel
   panel = true, panelLocked = false, panelScale = 1,

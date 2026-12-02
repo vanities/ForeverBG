@@ -34,6 +34,7 @@ O.LAYOUT = {
   { "check", "queueSoundMaster", "Queue pop sound plays even with sound off" },
   { "check", "start", "Battle begins countdown" },
   { "check", "caps", "Base / tower / graveyard captures" },
+  { "check", "capWarn", "Capture bars change color in their last 10 s" },
   { "check", "rez", "Spirit healer resurrection wave" },
   { "check", "rezWaves", "Rez waves at each graveyard (ours + enemy)" },
   { "check", "bodyRez", "Body rez: wait to rez at your corpse, res offer" },
@@ -111,20 +112,21 @@ end
 
 local function colors(parent)
   local holder = CreateFrame("Frame", nil, parent)
-  holder:SetSize(300, 54)
+  holder:SetSize(300, 72)
   local h = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); h:SetPoint("TOPLEFT", 4, 0); h:SetText("Colors (click to change)")
   local sw = {}
-  for i, id in ipairs({ "alliance", "horde", "queue", "other" }) do
+  local LABEL = { warn = "Last 10 s of a capture" }
+  for i, id in ipairs({ "alliance", "horde", "queue", "other", "warn" }) do
     local b = CreateFrame("Button", nil, holder)
-    b:SetSize(16, 16); b:SetPoint("TOPLEFT", 4 + (i - 1) * 74, -18)
+    b:SetSize(16, 16); b:SetPoint("TOPLEFT", 4 + ((i - 1) % 4) * 74, -18 - math.floor((i - 1) / 4) * 20)
     b.tex = b:CreateTexture(nil, "ARTWORK"); b.tex:SetAllPoints()
     local t = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); t:SetPoint("LEFT", b, "RIGHT", 4, 0)
-    t:SetText(id:sub(1, 1):upper() .. id:sub(2))
+    t:SetText(LABEL[id] or (id:sub(1, 1):upper() .. id:sub(2)))
     b:SetScript("OnClick", function(s) pickColor(id, s) end)
     sw[id] = b
   end
   holder.refresh = function() for id, b in pairs(sw) do local c = ns.db.colors[id]; b.tex:SetColorTexture(c[1], c[2], c[3], 1) end end
-  return holder, 46
+  return holder, 66
 end
 
 function O.build()

@@ -116,7 +116,7 @@ function B.start(key, label, duration, icon, color, opts)
   end
   style(bar)
   bar.key, bar.label, bar.colorID = key, label, color or "other"
-  bar.zone, bar.keep = opts.zone, opts.keep
+  bar.zone, bar.keep, bar.warn, bar.warned = opts.zone, opts.keep, opts.warn, nil
   bar.duration = math.max(0.1, opts.max or duration)
   bar.expire = GetTime() + duration
   bar.paused = opts.paused
@@ -147,6 +147,13 @@ function B.stopAll() B.stopWhere(function() return true end) end
 
 function B.paint(bar)
   local left = bar.paused and bar.duration or math.max(0, bar.expire - GetTime())
+  -- last seconds of a capture: switch to the warning color (still time to retake it before it turns)
+  local warned = bar.warn and ns.db.capWarn and not bar.paused and left <= bar.warn or nil
+  if warned ~= bar.warned then
+    bar.warned = warned
+    local r, g, b = B.color(warned and "warn" or bar.colorID)
+    bar.sb:SetStatusBarColor(r, g, b, 1)
+  end
   local frac = left / bar.duration
   if ns.db.fill then frac = 1 - frac end
   bar.sb:SetValue(math.min(1, math.max(0, frac)))
@@ -195,6 +202,7 @@ function B.applySettings()
   for _, b in pairs(B.list) do
     style(b)
     local r, g, bb = B.color(b.colorID); b.sb:SetStatusBarColor(r, g, bb, 1)
+    b.warned = nil; B.paint(b)
   end
   B.layout()
 end

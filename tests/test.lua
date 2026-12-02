@@ -108,6 +108,12 @@ test("base capture timer: starts when contested, not for bases already contested
   M.fire("AREA_POIS_UPDATED")
   local b = ns.Bars.get("cap:Farm")
   ok(b, "no capture bar"); eq(b.colorID, "horde"); ok(math.abs(ns.Bars.remaining("cap:Farm") - 60) < 0.01)
+  local H, W = ns.db.colors.horde, ns.db.colors.warn
+  eq(b.sb.color[1], H[1], "horde color while there's time")
+  M.advance(49); eq(b.sb.color[1], H[1], "11 s left: still horde")
+  M.advance(1.5); eq(b.sb.color[2], W[2], "last 10 s: warning color"); eq(b.sb.color[3], W[3])
+  ns.db.capWarn = false; M.advance(0.2); eq(b.sb.color[3], H[3], "warning off -> faction color")
+  ns.db.capWarn = true
   M.world.pois[2] = { name = "Farm", textureIndex = 35 }      -- captured
   M.fire("AREA_POIS_UPDATED")
   eq(ns.Bars.get("cap:Farm"), nil, "bar stayed after the capture")
