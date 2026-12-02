@@ -21,7 +21,9 @@ O.LAYOUT = {
   { "check", "growUp", "Stack upwards" },
   { "check", "icons", "Show icons" },
   { "check", "fill", "Bars fill up instead of draining" },
-  { "check", "report", "Shift-click a bar to tell your team its time" },
+  { "check", "report", "Shift / Ctrl-click a bar to post its time" },
+  { "cycle", "clickShift", "Shift-click posts to" },
+  { "cycle", "clickCtrl", "Ctrl-click posts to" },
   { "slider", "width", "Width", 120, 500, 10 },
   { "slider", "height", "Height", 12, 40, 1 },
   { "slider", "fontSize", "Font size", 8, 20, 1 },
@@ -110,6 +112,25 @@ local function pickColor(id, swatch)
   end
 end
 
+-- a setting with a few values: a button that steps through them
+local function cycle(parent, key, label)
+  local b = CreateFrame("Button", nil, parent, hasTemplate("UIPanelButtonTemplate") and "UIPanelButtonTemplate" or nil)
+  b:SetSize(150, 22)
+  local t = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight"); t:SetPoint("LEFT", b, "RIGHT", 8, 0); t:SetText(label)
+  local list = ns.Bars.CHANNELS
+  b.refresh = function()
+    local v = ns.db[key]
+    if b.SetText then b:SetText(ns.Bars.CHANNEL_NAME[v] or tostring(v)) end
+  end
+  b:SetScript("OnClick", function()
+    local cur = 1
+    for i, v in ipairs(list) do if v == ns.db[key] then cur = i end end
+    ns.db[key] = list[cur % #list + 1]
+    b.refresh()
+  end)
+  return b, 28
+end
+
 local function colors(parent)
   local holder = CreateFrame("Frame", nil, parent)
   holder:SetSize(300, 72)
@@ -142,7 +163,7 @@ function O.build()
     local t = f:CreateFontString(nil, "OVERLAY", "GameFontNormal"); t:SetPoint("TOP", 0, -6); t:SetText("Forever BG")
     local close = CreateFrame("Button", nil, f, "UIPanelCloseButton"); close:SetPoint("TOPRIGHT")
   end
-  f:SetSize(700, 560); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG"); f:SetToplevel(true)
+  f:SetSize(700, 640); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG"); f:SetToplevel(true)
   f:SetMovable(true); f:EnableMouse(true); f:SetClampedToScreen(true); f:RegisterForDrag("LeftButton")
   f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
   f.controls = {}
@@ -157,6 +178,7 @@ function O.build()
       local w, dy
       if kind == "check" then w, dy = check(f, c[2], c[3])
       elseif kind == "slider" then w, dy = slider(f, c[2], c[3], c[4], c[5], c[6])
+      elseif kind == "cycle" then w, dy = cycle(f, c[2], c[3])
       elseif kind == "colors" then w, dy = colors(f) end
       w:SetPoint("TOPLEFT", x, y)
       y = y - dy

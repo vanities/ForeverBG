@@ -23,7 +23,7 @@ Timer bars:
 - AV general buffs
 - final score
 
-Shift-click a bar to post its time to your team (or into your chat box if you are typing); right-click it for settings. Raid-warning alerts fire when the game flips. Nothing shows outside a battleground except your queue timers.
+Shift-click a bar to post its time to /say, Ctrl-click to battleground chat (like Capping; change either in /fbg); right-click it for settings. Raid-warning alerts fire when the game flips. Nothing shows outside a battleground except your queue timers.
 
 ## Commands
 

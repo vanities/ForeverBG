@@ -9,6 +9,7 @@ ns.DEFAULTS = {
   -- timer bars
   bars = true, locked = false, width = 240, height = 20, scale = 1, fontSize = 12, spacing = 2,
   growUp = false, icons = true, fill = false, report = true,
+  clickShift = "SAY", clickCtrl = "INSTANCE_CHAT",   -- like Capping: Shift-click /say, Ctrl-click battleground chat
   colors = {
     alliance = { 0.20, 0.45, 1.00 }, horde = { 0.90, 0.15, 0.15 },
     queue = { 0.45, 0.45, 0.45 }, other = { 0.95, 0.70, 0.10 },

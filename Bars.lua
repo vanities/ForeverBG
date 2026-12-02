@@ -46,15 +46,25 @@ local function setIcon(tex, icon)
   end
 end
 
-local function report(bar)
-  if not ns.db.report then return end
-  local left = bar.paused and "" or (" " .. ns.mmss(bar.expire - GetTime()))
-  local msg = "Forever BG: " .. bar.label .. left
-  -- battleground group = party category 2 (LE_PARTY_CATEGORY_INSTANCE isn't defined on every client, and without
-  -- it the message went to RAID, which a battleground refuses); then raid, then party (category 1)
-  local channel = (IsInGroup and IsInGroup(2)) and "INSTANCE_CHAT"
-               or (IsInRaid and IsInRaid()) and "RAID" or (IsInGroup and IsInGroup(1)) and "PARTY" or nil
-  if not channel then ns.say(msg .. "  (not in a group - only you see this)"); return end
+-- Shift / Ctrl-click a bar: post it, the way Capping does - "ForeverBG: 0:42 - Farm (Horde)" to /say or the
+-- battleground. B.CHANNELS = what the settings can pick.
+B.CHANNELS = { "SAY", "INSTANCE_CHAT", "NONE" }
+B.CHANNEL_NAME = { SAY = "/say", INSTANCE_CHAT = "battleground chat", NONE = "nothing" }
+function B.message(bar)
+  local left = bar.paused and "" or ns.mmss(bar.expire - GetTime())
+  local side = bar.colorID == "alliance" and "Alliance" or bar.colorID == "horde" and "Horde" or nil
+  if left == "" then return "ForeverBG: " .. bar.label .. (side and (" (" .. side .. ")") or "") end
+  return string.format("ForeverBG: %s - %s%s", left, bar.label, side and (" (" .. side .. ")") or "")
+end
+local function report(bar, channel)
+  if not ns.db.report or not channel or channel == "NONE" then return end
+  local msg = B.message(bar)
+  -- battleground chat outside a battleground group: raid, then party, else just you (party category 2 = the
+  -- battleground group; LE_PARTY_CATEGORY_INSTANCE isn't defined on every client)
+  if channel == "INSTANCE_CHAT" and not (IsInGroup and IsInGroup(2)) then
+    channel = (IsInRaid and IsInRaid()) and "RAID" or (IsInGroup and IsInGroup(1)) and "PARTY" or nil
+    if not channel then ns.say(msg .. "  (not in a group - only you see this)"); return end
+  end
   -- straight from the click, the way Capping does it (opening / filling the chat box from an addon is what the
   -- game blocks)
   local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
@@ -74,12 +84,17 @@ local function newBar()
   f.text:SetJustifyH("LEFT"); f.time:SetJustifyH("RIGHT")
   f:SetScript("OnMouseUp", function(s, button)   -- a mouse-up on a plain frame, like DBM's bars
     if button == "RightButton" then if ns.Options then ns.Options.open() end
-    elseif button == "LeftButton" and IsShiftKeyDown and IsShiftKeyDown() then report(s) end
+    elseif button == "LeftButton" and IsShiftKeyDown and IsShiftKeyDown() then report(s, ns.db.clickShift)
+    elseif button == "LeftButton" and IsControlKeyDown and IsControlKeyDown() then report(s, ns.db.clickCtrl) end
   end)
   f:SetScript("OnEnter", function(s)
     if not GameTooltip then return end
     GameTooltip:SetOwner(s, "ANCHOR_RIGHT"); GameTooltip:AddLine(s.label)
-    if ns.db.report then GameTooltip:AddLine("Shift-click: tell your team", 1, 1, 1) end
+    if ns.db.report then
+      for _, m in ipairs({ { "Shift", ns.db.clickShift }, { "Ctrl", ns.db.clickCtrl } }) do
+        if m[2] and m[2] ~= "NONE" then GameTooltip:AddLine(m[1] .. "-click: post to " .. B.CHANNEL_NAME[m[2]], 1, 1, 1) end
+      end
+    end
     GameTooltip:AddLine("Right-click: settings", 1, 1, 1)
     GameTooltip:Show()
   end)

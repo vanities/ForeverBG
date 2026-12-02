@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.0
+- Bar clicks work like Capping: Shift-click posts to /say, Ctrl-click to battleground chat, as
+  "ForeverBG: 0:42 - Farm (Horde)". Pick /say, battleground chat or nothing for each in /fbg.
+
 ## v1.1.9
 - Shift-click on a bar posts straight to battleground chat, exactly like Capping. v1.1.8's "put it in your chat box"
   was itself what the game blocked - gone.

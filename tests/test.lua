@@ -252,19 +252,28 @@ test("body rez: corpse delay bar, res offer, gone when alive / off / outside a b
   M.world.instance = { "Orgrimmar", "none", 0, "", 0, 0, false, 1 }; M.fire("PLAYER_ENTERING_WORLD")
   M.fire("PLAYER_DEAD"); eq(ns.Bars.get("body"), nil)
 end)
-test("shift-clicking a bar reports it to the instance group; a plain click doesn't", function()
+test("bar clicks like Capping: Shift = /say, Ctrl = battleground chat; plain click nothing; both changeable", function()
   local ns = M.boot()
   local b = ns.Bars.start("x", "Stables", 42, 1, "horde")
   b.scripts.OnMouseUp(b, "LeftButton"); eq(#M.world.sent, 0, "plain click posted")
   M.world.shift = true
   b.scripts.OnMouseUp(b, "LeftButton")
-  eq(M.world.sent[1][2], "INSTANCE_CHAT"); eq(M.world.sent[1][1], "Forever BG: Stables 0:42")
+  eq(M.world.sent[1][2], "SAY"); eq(M.world.sent[1][1], "ForeverBG: 0:42 - Stables (Horde)")
+  M.world.shift = false; IsControlKeyDown = function() return true end
+  b.scripts.OnMouseUp(b, "LeftButton"); eq(M.world.sent[2][2], "INSTANCE_CHAT")
   -- never touches the chat box (that's what the game blocks), even when addon chat reports "locked"
   C_ChatInfo = { InChatMessagingLockdown = function() return true end,
                  SendChatMessage = function(msg, ch) M.world.sent[#M.world.sent + 1] = { msg, ch } end }
   ChatEdit_GetActiveWindow = function() error("touched the chat box") end
-  b.scripts.OnMouseUp(b, "LeftButton"); eq(#M.world.sent, 2); eq(#M.world.opened, 0)
+  b.scripts.OnMouseUp(b, "LeftButton"); eq(#M.world.sent, 3); eq(#M.world.opened, 0)
   C_ChatInfo, ChatEdit_GetActiveWindow = nil, nil
+  -- settings: step Ctrl through battleground chat -> nothing
+  SlashCmdList.FOREVERBG("")
+  local cy = ForeverBGOptions.controls.clickCtrl; eq(cy.text, "battleground chat")
+  cy.scripts.OnClick(cy); eq(ns.db.clickCtrl, "NONE"); eq(cy.text, "nothing")
+  b.scripts.OnMouseUp(b, "LeftButton"); eq(#M.world.sent, 3, "Ctrl set to nothing still posted")
+  IsControlKeyDown = nil; ForeverBGOptions:Hide()
+  local nb = ns.Bars.start("y", "Battle begins", 30, 1, "other"); eq(ns.Bars.message(nb), "ForeverBG: 0:30 - Battle begins")
   M.fire("ADDON_ACTION_BLOCKED", "ForeverBG", "SendChatMessage()"); eq(ns.db.lastBlocked, "SendChatMessage()")
 end)
 test("bars disabled -> no bars at all", function()
