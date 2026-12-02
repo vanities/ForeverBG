@@ -233,6 +233,15 @@ test("rez waves: a base changing hands forgets its cycle; leaving clears all", f
   M.fire("COMBAT_LOG_EVENT_UNFILTERED"); ok(ns.Rez.waves.Farm)
   M.world.pois[1].textureIndex = 34; M.fire("AREA_POIS_UPDATED")   -- horde assaults the farm
   eq(ns.Rez.waves.Farm, nil); eq(ns.Bars.get("wave:Farm"), nil)
+  M.advance(10)
+  M.world.pois[1].textureIndex = 35; M.fire("AREA_POIS_UPDATED")   -- horde caps it
+  M.advance(0.5)
+  local bar = ns.Bars.get("wave:Farm")
+  ok(bar, "capped base gets an estimated wave"); eq(bar.label, "Our rez: Farm (est.)"); eq(bar.colorID, "horde")
+  ok(math.abs(ns.Bars.remaining("wave:Farm") - 29.5) < 0.6)
+  M.world.cleu = { 0, "SPELL_RESURRECT", false, "Creature-0-1-529-1-13117-0002", "Spirit Guide" }
+  M.fire("COMBAT_LOG_EVENT_UNFILTERED"); M.advance(0.5)
+  eq(ns.Bars.get("wave:Farm").label, "Our rez: Farm", "a real sighting replaces the estimate")
   M.world.instance = { "Orgrimmar", "none", 0, "", 0, 0, false, 1 }; M.fire("PLAYER_ENTERING_WORLD")
   eq(next(ns.Rez.waves), nil); eq(ns.Bars.get("wave:Farm"), nil)
 end)

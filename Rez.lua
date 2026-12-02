@@ -63,14 +63,16 @@ function R.learn(secs, side, mine)
     if not owner then return end
     name = (owner == "alliance" and "Alliance" or "Horde") .. " graveyard"
   end
+  B.stop("wave:" .. name)
   R.waves[name] = { next = GetTime() + secs, owner = owner, mine = mine }
   R.update()
   return name
 end
 
 function R.label(name, w)
-  if not w.owner then return "Rez: " .. name end
-  return (w.owner == myside() and "Our rez: " or "Enemy rez: ") .. name
+  local est = w.guess and " (est.)" or ""
+  if not w.owner then return "Rez: " .. name .. est end
+  return (w.owner == myside() and "Our rez: " or "Enemy rez: ") .. name .. est
 end
 
 -- keep one looping bar per known graveyard
@@ -100,12 +102,19 @@ function R.reset()
   R.waves = {}
 end
 
--- a base changing hands gets a new spirit guide with a new cycle: forget the old one
-function R.onPOI(name, icon)
+-- a base changing hands gets a new spirit guide with a new cycle: forget the old one.
+-- When it's capped we assume the new guide's first wave comes 30 s after it appears ("est."),
+-- until a death there or a combat-log rez gives the real cycle.
+function R.onPOI(name, icon, before)
   local w = R.waves[name]
-  if w and R.OWNER[icon] ~= w.owner then
+  local owner = R.OWNER[icon]
+  if w and owner ~= w.owner then
     R.waves[name] = nil
     B.stop("wave:" .. name)
+  end
+  if owner and before and T.CONTESTED[before] and R.GRAVEYARD[icon] then
+    R.waves[name] = { next = GetTime() + R.WAVE, owner = owner, guess = true }
+    R.update()
   end
 end
 

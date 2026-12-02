@@ -121,7 +121,7 @@ function T.scanPOIs(prime)
         B.stop(key)
       end
       if T.onPOI then pcall(T.onPOI, name, icon, before, id) end
-      if ns.Rez then pcall(ns.Rez.onPOI, name, icon) end
+      if ns.Rez then pcall(ns.Rez.onPOI, name, icon, before) end
     end
   end
 end

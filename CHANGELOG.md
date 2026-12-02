@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.2
+- When a base or graveyard is capped, its rez wave starts right away as an estimate
+  ("Our rez: Farm (est.)": first wave 30 s after the cap) until a real rez there confirms the cycle.
+
 ## v1.1.1
 - Body rez: a bar for the wait before you can rez at your corpse, and one for a res offer running out (60 s).
   Toggle: "Body rez" in /fbg.
