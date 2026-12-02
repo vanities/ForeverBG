@@ -65,10 +65,26 @@ local function report(bar, channel)
     channel = (IsInRaid and IsInRaid()) and "RAID" or (IsInGroup and IsInGroup(1)) and "PARTY" or nil
     if not channel then ns.say(msg .. "  (not in a group - only you see this)"); return end
   end
-  -- straight from the click, the way Capping does it (opening / filling the chat box from an addon is what the
-  -- game blocks)
+  -- Addon chat is locked on this client in battlegrounds (Capping's tracker, issue #189: "Blizzard restricted this" -
+  -- its Shift/Ctrl-click does nothing on Forever). While locked, a direct send is blocked; handing the line to the
+  -- chat box with its slash command is the one way that got the message out in game.
+  if B.chatLocked() then
+    local open = (ChatFrameUtil and ChatFrameUtil.OpenChat) or ChatFrame_OpenChat
+    if open then
+      B.viaChatBox = GetTime()
+      open(B.SLASH[channel] .. msg)
+      return
+    end
+  end
   local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
   if send then send(msg, channel) end
+end
+B.SLASH = { INSTANCE_CHAT = "/i ", RAID = "/raid ", PARTY = "/p ", SAY = "/s " }
+function B.chatLocked()
+  local f = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
+  if not f then return false end
+  local ok, locked = pcall(f)
+  return ok and locked and true or false
 end
 
 local function newBar()

@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.2.1
+- While this client has addon chat locked (battlegrounds), Shift/Ctrl-click hands the line to the chat box again -
+  the one way that got it posted in game (Capping's own click-to-chat does nothing on Forever: its issue #189).
+  The game may still print "Interface action failed"; ForeverBG no longer adds its own "please report" for it.
+
 ## v1.2.0
 - Bar clicks work like Capping: Shift-click posts to /say, Ctrl-click to battleground chat, as
   "ForeverBG: 0:42 - Farm (Horde)". Pick /say, battleground chat or nothing for each in /fbg.

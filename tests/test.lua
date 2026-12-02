@@ -261,20 +261,21 @@ test("bar clicks like Capping: Shift = /say, Ctrl = battleground chat; plain cli
   eq(M.world.sent[1][2], "SAY"); eq(M.world.sent[1][1], "ForeverBG: 0:42 - Stables (Horde)")
   M.world.shift = false; IsControlKeyDown = function() return true end
   b.scripts.OnMouseUp(b, "LeftButton"); eq(M.world.sent[2][2], "INSTANCE_CHAT")
-  -- never touches the chat box (that's what the game blocks), even when addon chat reports "locked"
-  C_ChatInfo = { InChatMessagingLockdown = function() return true end,
-                 SendChatMessage = function(msg, ch) M.world.sent[#M.world.sent + 1] = { msg, ch } end }
-  ChatEdit_GetActiveWindow = function() error("touched the chat box") end
-  b.scripts.OnMouseUp(b, "LeftButton"); eq(#M.world.sent, 3); eq(#M.world.opened, 0)
-  C_ChatInfo, ChatEdit_GetActiveWindow = nil, nil
+  -- addon chat locked (battlegrounds on Forever): hand it to the chat box, never send directly
+  C_ChatInfo = { InChatMessagingLockdown = function() return true end, SendChatMessage = function() error("sent while locked") end }
+  b.scripts.OnMouseUp(b, "LeftButton"); eq(M.world.opened[1], "/i ForeverBG: 0:42 - Stables (Horde)"); eq(#M.world.sent, 2)
+  local n = #M.printed
+  M.fire("ADDON_ACTION_BLOCKED", "ForeverBG", "UNKNOWN()"); eq(#M.printed, n, "no nagging right after the chat-box hand-off")
+  C_ChatInfo = nil
   -- settings: step Ctrl through battleground chat -> nothing
   SlashCmdList.FOREVERBG("")
   local cy = ForeverBGOptions.controls.clickCtrl; eq(cy.text, "battleground chat")
   cy.scripts.OnClick(cy); eq(ns.db.clickCtrl, "NONE"); eq(cy.text, "nothing")
-  b.scripts.OnMouseUp(b, "LeftButton"); eq(#M.world.sent, 3, "Ctrl set to nothing still posted")
+  b.scripts.OnMouseUp(b, "LeftButton"); eq(#M.world.sent, 2, "Ctrl set to nothing still posted")
   IsControlKeyDown = nil; ForeverBGOptions:Hide()
   local nb = ns.Bars.start("y", "Battle begins", 30, 1, "other"); eq(ns.Bars.message(nb), "ForeverBG: 0:30 - Battle begins")
-  M.fire("ADDON_ACTION_BLOCKED", "ForeverBG", "SendChatMessage()"); eq(ns.db.lastBlocked, "SendChatMessage()")
+  M.advance(3); M.fire("ADDON_ACTION_BLOCKED", "ForeverBG", "SendChatMessage()"); eq(ns.db.lastBlocked, "SendChatMessage()")
+  ok(M.printed[#M.printed]:find("blocked SendChatMessage"), "other blocks still reported")
 end)
 test("bars disabled -> no bars at all", function()
   local ns = M.boot({ bars = false })
