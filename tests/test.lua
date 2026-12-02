@@ -293,6 +293,13 @@ test("shift-clicking a bar reports it to the instance group; a plain click doesn
   ChatEdit_GetActiveWindow = function() return box end
   b.scripts.OnMouseUp(b, "LeftButton"); ok(box.got and box.got:find("Stables"), "not inserted into the open chat box")
   eq(#M.world.sent, 1, "sent as well as inserted"); ChatEdit_GetActiveWindow = nil
+  -- addon chat locked (battlegrounds on this client): never send, put it in the chat box instead
+  C_ChatInfo = { InChatMessagingLockdown = function() return true end, SendChatMessage = function() error("sent while locked") end }
+  b.scripts.OnMouseUp(b, "LeftButton")
+  eq(M.world.opened[1], "/i Forever BG: Stables 0:42"); eq(#M.world.sent, 1)
+  ok(M.printed[#M.printed]:find("press Enter"), "explains once")
+  C_ChatInfo = nil
+  M.fire("ADDON_ACTION_BLOCKED", "ForeverBG", "SendChatMessage()"); eq(ns.db.lastBlocked, "SendChatMessage()")
 end)
 test("bars disabled -> no bars at all", function()
   local ns = M.boot({ bars = false })

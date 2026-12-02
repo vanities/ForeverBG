@@ -127,6 +127,15 @@ ns.on("PLAYER_ENTERING_WORLD", function() ns.enterCheck() end)
 ns.on("ZONE_CHANGED_NEW_AREA", function() ns.enterCheck() end)
 ns.on("PLAYER_LEAVING_WORLD", function() leave() end)
 
+-- if the game ever blocks something this addon does, say exactly what (so it can be fixed)
+local function blocked(_, addon, fn)
+  if addon ~= ADDON and addon ~= "ForeverBG" then return end
+  ns.say("|cffff6060the game blocked " .. tostring(ns.safe(fn) or "an action") .. "|r - please report this")
+  if ns.db then ns.db.lastBlocked = tostring(ns.safe(fn) or "?") end
+end
+ns.on("ADDON_ACTION_BLOCKED", blocked)
+ns.on("ADDON_ACTION_FORBIDDEN", blocked)
+
 -- ---------------------------------------------------------------- alerts (raid-warning text + sound)
 function ns.alert(text, r, g, b)
   if not ns.db or not ns.db.alerts then return end

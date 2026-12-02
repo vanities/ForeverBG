@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.1.8
+- Shift-click a bar while this client has addon chat locked (battlegrounds): the message goes into your chat box,
+  addressed to the battleground - press Enter to send it. Sending it directly is what the game was blocking.
+- If the game ever blocks something ForeverBG does, it now says exactly what in chat.
+
 ## v1.1.7
 - Fix: Shift-click on a bar now really posts to battleground chat. The battleground group check used a constant this
   client doesn't define, so the message went to raid chat, which a battleground refuses.

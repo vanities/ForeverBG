@@ -55,11 +55,30 @@ local function report(bar)
   local channel = (IsInGroup and IsInGroup(2)) and "INSTANCE_CHAT"
                or (IsInRaid and IsInRaid()) and "RAID" or (IsInGroup and IsInGroup(1)) and "PARTY" or nil
   if not channel then ns.say(msg .. "  (not in a group - only you see this)"); return end
-  -- the way DBM's timer bars announce: typing in the chat box? the text goes in there; else straight to the group
+  -- typing in the chat box already? the text goes in there (like DBM's bars)
   local box = ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow()
   if box and box.Insert then box:Insert(msg); return end
+  -- This client locks addon chat at times (battlegrounds): sending then is blocked ("Interface action failed because
+  -- of an AddOn"). Then the message goes into your chat box, addressed to the group - you press Enter, which is allowed.
+  if B.chatLocked() then
+    local open = (ChatFrameUtil and ChatFrameUtil.OpenChat) or ChatFrame_OpenChat
+    if open then
+      open(B.SLASH[channel] .. msg)
+      if not B.toldLock then B.toldLock = true; ns.say("addon chat is locked in here - the message is in your chat box, press Enter to send it") end
+    else
+      ns.say(msg)
+    end
+    return
+  end
   local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
   if send then send(msg, channel) end
+end
+B.SLASH = { INSTANCE_CHAT = "/i ", RAID = "/raid ", PARTY = "/p " }
+function B.chatLocked()
+  local f = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
+  if not f then return false end
+  local ok, locked = pcall(f)
+  return ok and locked and true or false
 end
 
 local function newBar()
