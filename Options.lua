@@ -21,7 +21,7 @@ O.LAYOUT = {
   { "check", "growUp", "Stack upwards" },
   { "check", "icons", "Show icons" },
   { "check", "fill", "Bars fill up instead of draining" },
-  { "check", "report", "Click a bar to tell your team its time" },
+  { "check", "report", "Shift-click a bar to tell your team its time" },
   { "slider", "width", "Width", 120, 500, 10 },
   { "slider", "height", "Height", 12, 40, 1 },
   { "slider", "fontSize", "Font size", 8, 20, 1 },

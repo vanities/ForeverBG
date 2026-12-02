@@ -97,6 +97,7 @@ function GetBattlefieldPortExpiration(i) return M.world.queues[i].port or 0 end
 function GetBattlefieldEstimatedWaitTime(i) return (M.world.queues[i].est or 0) * 1000 end
 function GetBattlefieldTimeWaited(i) return (M.world.queues[i].waited or 0) * 1000 end
 function IsInGroup() return true end
+function IsShiftKeyDown() return M.world.shift end
 function IsInRaid() return false end
 LE_PARTY_CATEGORY_INSTANCE = 2
 function SendChatMessage(msg, ch) M.world.sent[#M.world.sent + 1] = { msg, ch } end

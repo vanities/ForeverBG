@@ -275,9 +275,11 @@ test("body rez: corpse delay bar, res offer, gone when alive / off / outside a b
   M.world.instance = { "Orgrimmar", "none", 0, "", 0, 0, false, 1 }; M.fire("PLAYER_ENTERING_WORLD")
   M.fire("PLAYER_DEAD"); eq(ns.Bars.get("body"), nil)
 end)
-test("clicking a bar reports it to the instance group", function()
+test("shift-clicking a bar reports it to the instance group; a plain click doesn't", function()
   local ns = M.boot()
   local b = ns.Bars.start("x", "Stables", 42, 1, "horde")
+  b.scripts.OnClick(b, "LeftButton"); eq(#M.world.sent, 0, "plain click posted")
+  M.world.shift = true
   b.scripts.OnClick(b, "LeftButton")
   eq(M.world.sent[1][2], "INSTANCE_CHAT"); ok(M.world.sent[1][1]:find("Stables 0:42"), M.world.sent[1][1])
 end)

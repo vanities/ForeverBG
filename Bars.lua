@@ -69,12 +69,13 @@ local function newBar()
   f.text:SetJustifyH("LEFT"); f.time:SetJustifyH("RIGHT")
   f:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   f:SetScript("OnClick", function(s, button)
-    if button == "RightButton" then if ns.Options then ns.Options.open() end else report(s) end
+    if button == "RightButton" then if ns.Options then ns.Options.open() end
+    elseif IsShiftKeyDown and IsShiftKeyDown() then report(s) end
   end)
   f:SetScript("OnEnter", function(s)
     if not GameTooltip then return end
     GameTooltip:SetOwner(s, "ANCHOR_RIGHT"); GameTooltip:AddLine(s.label)
-    if ns.db.report then GameTooltip:AddLine("Click: tell your team", 1, 1, 1) end
+    if ns.db.report then GameTooltip:AddLine("Shift-click: tell your team", 1, 1, 1) end
     GameTooltip:AddLine("Right-click: settings", 1, 1, 1)
     GameTooltip:Show()
   end)

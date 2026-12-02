@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.1.3
+- Posting a bar's time to chat is now Shift-click (a plain click does nothing), so stray clicks don't spam.
+
 ## v1.1.2
 - When a base or graveyard is capped, its rez wave starts right away as an estimate
   ("Our rez: Farm (est.)": first wave 30 s after the cap) until a real rez there confirms the cycle.
