@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.9
+- Shift-click on a bar posts straight to battleground chat, exactly like Capping. v1.1.8's "put it in your chat box"
+  was itself what the game blocked - gone.
+- No longer listens to the combat log (this client forbids it, which also caused "blocked" messages). Rez waves are
+  learned from your own deaths and from caps.
+
 ## v1.1.8
 - Shift-click a bar while this client has addon chat locked (battlegrounds): the message goes into your chat box,
   addressed to the battleground - press Enter to send it. Sending it directly is what the game was blocking.

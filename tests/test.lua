@@ -217,26 +217,12 @@ test("rez waves: your own death learns your graveyard's cycle", function()
   local left = ns.Bars.remaining("wave:Stables")
   ok(left and left > 0 and left <= 30, "the bar loops every 30 s")
 end)
-test("rez waves: a spirit guide's resurrect in the combat log marks the enemy wave", function()
-  local ns = M.boot()
-  M.ab(0, 0, 1, 1); abMap(); M.fire("PLAYER_ENTERING_WORLD")
-  M.world.cleu = { 0, "SPELL_CAST_SUCCESS", false, "Creature-0-1-529-1-13116-0001", "Spirit Guide", 0, 0, nil, nil, 0, 0, 22012 }
-  M.fire("COMBAT_LOG_EVENT_UNFILTERED")
-  M.advance(0.5)
-  local bar = ns.Bars.get("wave:Farm")
-  ok(bar, "farm wave"); eq(bar.label, "Enemy rez: Farm"); eq(bar.colorID, "alliance")
-  ok(math.abs(ns.Bars.remaining("wave:Farm") - 29.5) < 0.6)
-  -- other combat log lines are ignored
-  M.world.cleu = { 0, "SPELL_DAMAGE", false, "Player-1-2", "x" }; M.fire("COMBAT_LOG_EVENT_UNFILTERED")
-  M.world.cleu = { 0, "SPELL_CAST_SUCCESS", false, "Creature-0-1-529-1-999-0001", "x", 0, 0, nil, nil, 0, 0, 22012 }
-  M.fire("COMBAT_LOG_EVENT_UNFILTERED")
-  local n = 0; for _ in pairs(ns.Rez.waves) do n = n + 1 end; eq(n, 1)
-end)
 test("rez waves: a base changing hands forgets its cycle; leaving clears all", function()
   local ns = M.boot()
   M.ab(0, 0, 1, 1); abMap(); M.fire("PLAYER_ENTERING_WORLD")
-  M.world.cleu = { 0, "SPELL_RESURRECT", false, "Creature-0-1-529-1-13116-0001", "Spirit Guide" }
-  M.fire("COMBAT_LOG_EVENT_UNFILTERED"); ok(ns.Rez.waves.Farm)
+  M.world.dead, M.world.healer, M.world.pos = true, 10, { 0.5, 0.6 }; M.world.faction = "Alliance"
+  M.fire("AREA_SPIRIT_HEALER_IN_RANGE"); ok(ns.Rez.waves.Farm, "learned the farm from your own death")
+  M.world.dead, M.world.healer = false, 0; M.world.faction = "Horde"
   M.world.pois[1].textureIndex = 34; M.fire("AREA_POIS_UPDATED")   -- horde assaults the farm
   eq(ns.Rez.waves.Farm, nil); eq(ns.Bars.get("wave:Farm"), nil)
   M.advance(10)
@@ -245,26 +231,11 @@ test("rez waves: a base changing hands forgets its cycle; leaving clears all", f
   local bar = ns.Bars.get("wave:Farm")
   ok(bar, "capped base gets an estimated wave"); eq(bar.label, "Our rez: Farm (est.)"); eq(bar.colorID, "horde")
   ok(math.abs(ns.Bars.remaining("wave:Farm") - 29.5) < 0.6)
-  M.world.cleu = { 0, "SPELL_RESURRECT", false, "Creature-0-1-529-1-13117-0002", "Spirit Guide" }
-  M.fire("COMBAT_LOG_EVENT_UNFILTERED"); M.advance(0.5)
-  eq(ns.Bars.get("wave:Farm").label, "Our rez: Farm", "a real sighting replaces the estimate")
+  M.world.faction = "Horde"; M.world.dead, M.world.healer = true, 7
+  M.fire("AREA_SPIRIT_HEALER_IN_RANGE"); M.world.dead, M.world.healer = false, 0; M.advance(0.5)
+  eq(ns.Bars.get("wave:Farm").label, "Our rez: Farm", "a real death there replaces the estimate")
   M.world.instance = { "Orgrimmar", "none", 0, "", 0, 0, false, 1 }; M.fire("PLAYER_ENTERING_WORLD")
   eq(next(ns.Rez.waves), nil); eq(ns.Bars.get("wave:Farm"), nil)
-end)
-test("rez waves: no position -> named by side (WSG); off when the option is off", function()
-  local ns = M.boot()
-  M.world.instance = { "Warsong Gulch", "pvp", 0, "", 20, 0, false, 489 }; M.fire("PLAYER_ENTERING_WORLD")
-  M.world.cleu = { 0, "SPELL_RESURRECT", false, "Creature-0-1-489-1-13117-0001", "Spirit Guide" }
-  M.fire("COMBAT_LOG_EVENT_UNFILTERED"); M.advance(0.5)
-  local bar = ns.Bars.get("wave:Horde graveyard"); ok(bar); eq(bar.label, "Our rez: Horde graveyard")
-  ns.db.rezWaves = false; M.advance(0.5); eq(ns.Bars.get("wave:Horde graveyard"), nil)
-end)
-test("rez waves: nothing outside a battleground", function()
-  local ns = M.boot()
-  M.world.instance = { "Orgrimmar", "none", 0, "", 0, 0, false, 1 }; M.fire("PLAYER_ENTERING_WORLD")
-  M.world.cleu = { 0, "SPELL_RESURRECT", false, "Creature-0-1-489-1-13117-0001", "Spirit Guide" }
-  M.fire("COMBAT_LOG_EVENT_UNFILTERED"); M.advance(1)
-  eq(next(ns.Rez.waves), nil)
 end)
 test("body rez: corpse delay bar, res offer, gone when alive / off / outside a battleground", function()
   local ns = M.boot()
@@ -288,17 +259,12 @@ test("shift-clicking a bar reports it to the instance group; a plain click doesn
   M.world.shift = true
   b.scripts.OnMouseUp(b, "LeftButton")
   eq(M.world.sent[1][2], "INSTANCE_CHAT"); eq(M.world.sent[1][1], "Forever BG: Stables 0:42")
-  -- typing in chat already: the text goes into the box instead
-  local box = { Insert = function(s, t) s.got = t end }
-  ChatEdit_GetActiveWindow = function() return box end
-  b.scripts.OnMouseUp(b, "LeftButton"); ok(box.got and box.got:find("Stables"), "not inserted into the open chat box")
-  eq(#M.world.sent, 1, "sent as well as inserted"); ChatEdit_GetActiveWindow = nil
-  -- addon chat locked (battlegrounds on this client): never send, put it in the chat box instead
-  C_ChatInfo = { InChatMessagingLockdown = function() return true end, SendChatMessage = function() error("sent while locked") end }
-  b.scripts.OnMouseUp(b, "LeftButton")
-  eq(M.world.opened[1], "/i Forever BG: Stables 0:42"); eq(#M.world.sent, 1)
-  ok(M.printed[#M.printed]:find("press Enter"), "explains once")
-  C_ChatInfo = nil
+  -- never touches the chat box (that's what the game blocks), even when addon chat reports "locked"
+  C_ChatInfo = { InChatMessagingLockdown = function() return true end,
+                 SendChatMessage = function(msg, ch) M.world.sent[#M.world.sent + 1] = { msg, ch } end }
+  ChatEdit_GetActiveWindow = function() error("touched the chat box") end
+  b.scripts.OnMouseUp(b, "LeftButton"); eq(#M.world.sent, 2); eq(#M.world.opened, 0)
+  C_ChatInfo, ChatEdit_GetActiveWindow = nil, nil
   M.fire("ADDON_ACTION_BLOCKED", "ForeverBG", "SendChatMessage()"); eq(ns.db.lastBlocked, "SendChatMessage()")
 end)
 test("bars disabled -> no bars at all", function()

@@ -2,7 +2,8 @@
 -- Every spirit guide resurrects everyone waiting at it on its own 30-second cycle. Once we know a
 -- graveyard's cycle it keeps a repeating bar: "Enemy rez: Farm 0:12". A cycle is learned from
 --   * your own death (the game tells you the time until your guide's next wave),
---   * a spirit guide's resurrect showing up in the combat log near you (if this client allows it).
+--   * a base being capped (the new spirit guide's first wave, estimated).
+-- (Not the combat log: this client forbids addons from listening to it.)
 -- "Where" comes from the map: the graveyard (or base) closest to you, and who owns it.
 local _, ns = ...
 ns = ns or ForeverBG
@@ -12,9 +13,6 @@ local B, T = ns.Bars, ns.Timers
 
 R.waves = {}   -- name -> { next = time of the next wave, owner = "alliance"/"horde"/nil, mine = true when you died there }
 
--- spirit guide creature ids -> their side
-R.GUIDES = { [13116] = "alliance", [13117] = "horde", [6491] = false }
-R.REZ_SPELLS = { [22012] = true }   -- Spirit Heal
 
 -- map icon -> owner of the graveyard / base at that spot (contested = nobody rezzes there)
 R.OWNER = { [15] = "alliance", [13] = "horde" }
@@ -129,31 +127,6 @@ end
 for _, e in ipairs({ "AREA_SPIRIT_HEALER_IN_RANGE", "PLAYER_DEAD" }) do
   ns.on(e, function() R.selfCheck() end)
 end
-
--- combat log: a spirit guide resurrecting near you (skipped if this client hides or blocks it)
-local function npcID(guid)
-  if type(guid) ~= "string" then return end
-  local kind, id = guid:match("^(%a+)%-[^-]*%-[^-]*%-[^-]*%-[^-]*%-(%d+)")
-  if kind ~= "Creature" and kind ~= "Vehicle" then return end
-  return tonumber(id)
-end
-R.npcID = npcID
-R.lastSeen = {}
-function R.combatLog()
-  if not (ns.current and CombatLogGetCurrentEventInfo) then return end
-  local ok, _, sub, _, guid, _, _, _, _, _, _, _, spell = pcall(CombatLogGetCurrentEventInfo)
-  if not ok then return end
-  sub, guid, spell = ns.safe(sub), ns.safe(guid), ns.safe(spell)
-  if sub ~= "SPELL_CAST_SUCCESS" and sub ~= "SPELL_RESURRECT" then return end
-  local side = R.GUIDES[npcID(guid)]
-  if side == nil then return end
-  if sub == "SPELL_CAST_SUCCESS" and not R.REZ_SPELLS[spell] then return end
-  local now = GetTime()
-  if R.lastSeen[guid] and now - R.lastSeen[guid] < 5 then return end   -- one wave rezzes many people
-  R.lastSeen[guid] = now
-  R.learn(0, side or nil)
-end
-ns.on("COMBAT_LOG_EVENT_UNFILTERED", function() R.combatLog() end)
 
 -- ---------------------------------------------------------------- body rez
 -- after a death the game makes you wait before you can rez at your corpse (longer after PvP deaths);
