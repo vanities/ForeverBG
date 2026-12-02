@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.5
+- Shift-click a bar works the way DBM's timer bars do: posts to battleground / raid / party chat, or drops the
+  text into your chat box if you're typing. Bars take the click as a mouse-up on a plain frame (like DBM).
+
 ## v1.1.4
 - Shift-clicking a bar now puts its time in your chat box (addressed to battleground / raid / party chat): press Enter
   to send. The game blocks addons from sending chat in battlegrounds ("Interface action failed because of an AddOn").

@@ -53,16 +53,16 @@ local function report(bar)
   local channel = (IsInGroup and LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE)) and "INSTANCE_CHAT"
                or (IsInRaid and IsInRaid()) and "RAID" or (IsInGroup and IsInGroup()) and "PARTY" or nil
   if not channel then ns.say(msg); return end
-  -- This client blocks addons from sending chat inside battlegrounds ("Interface action failed because of an
-  -- AddOn"), so the message goes into your chat box, addressed to the right channel: press Enter to send it.
-  local open = (ChatFrameUtil and ChatFrameUtil.OpenChat) or ChatFrame_OpenChat
-  if open then open(B.SLASH[channel] .. msg); return end
-  ns.say(msg)
+  -- the way DBM's timer bars announce: typing in the chat box? the text goes in there; else straight to the group
+  local box = ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow()
+  if box and box.Insert then box:Insert(msg); return end
+  local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
+  if send then send(msg, channel) end
 end
-B.SLASH = { INSTANCE_CHAT = "/i ", RAID = "/raid ", PARTY = "/p " }
 
 local function newBar()
-  local f = CreateFrame("Button", nil, anchor)
+  local f = CreateFrame("Frame", nil, anchor)
+  f:EnableMouse(true)
   f.bg = f:CreateTexture(nil, "BACKGROUND"); f.bg:SetAllPoints(); f.bg:SetColorTexture(0, 0, 0, 0.55)
   f.icon = f:CreateTexture(nil, "ARTWORK")
   f.sb = CreateFrame("StatusBar", nil, f)
@@ -71,15 +71,14 @@ local function newBar()
   f.text = f.sb:CreateFontString(nil, "OVERLAY")
   f.time = f.sb:CreateFontString(nil, "OVERLAY")
   f.text:SetJustifyH("LEFT"); f.time:SetJustifyH("RIGHT")
-  f:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  f:SetScript("OnClick", function(s, button)
+  f:SetScript("OnMouseUp", function(s, button)   -- a mouse-up on a plain frame, like DBM's bars
     if button == "RightButton" then if ns.Options then ns.Options.open() end
-    elseif IsShiftKeyDown and IsShiftKeyDown() then report(s) end
+    elseif button == "LeftButton" and IsShiftKeyDown and IsShiftKeyDown() then report(s) end
   end)
   f:SetScript("OnEnter", function(s)
     if not GameTooltip then return end
     GameTooltip:SetOwner(s, "ANCHOR_RIGHT"); GameTooltip:AddLine(s.label)
-    if ns.db.report then GameTooltip:AddLine("Shift-click: put it in chat (Enter sends)", 1, 1, 1) end
+    if ns.db.report then GameTooltip:AddLine("Shift-click: tell your team", 1, 1, 1) end
     GameTooltip:AddLine("Right-click: settings", 1, 1, 1)
     GameTooltip:Show()
   end)
