@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.3
+- Warsong Gulch: after your first death the enemy graveyard gets a rez timer too ("Enemy rez: Alliance graveyard (est.)"),
+  on the same shared battleground timer as yours.
+
 ## v1.2.2
 - Fix: Shift/Ctrl-clicking a bar while battleground chat was locked broke chat for the rest of the session
   (item links and messages failing). ForeverBG no longer touches the chat box at all: while the game has addon

@@ -2,7 +2,8 @@
 -- Every spirit guide resurrects everyone waiting at it on its own 30-second cycle. Once we know a
 -- graveyard's cycle it keeps a repeating bar: "Enemy rez: Farm 0:12". A cycle is learned from
 --   * your own death (the game tells you the time until your guide's next wave),
---   * a base being capped (the new spirit guide's first wave, estimated).
+--   * a base being capped (the new spirit guide's first wave, estimated),
+--   * in Warsong Gulch, the other side's graveyard from ours (one shared rez timer, estimated).
 -- (Not the combat log: this client forbids addons from listening to it.)
 -- "Where" comes from the map: the graveyard (or base) closest to you, and who owns it.
 local _, ns = ...
@@ -63,8 +64,34 @@ function R.learn(secs, side, mine)
   end
   B.stop("wave:" .. name)
   R.waves[name] = { next = GetTime() + secs, owner = owner, mine = mine }
+  R.mirror(secs, owner)
   R.update()
   return name
+end
+
+-- the graveyard of one side on the current map (first match), else nil
+function R.graveyardOf(side)
+  if not (C_Map and C_AreaPoiInfo) then return end
+  local map = C_Map.GetBestMapForUnit("player")
+  if not map then return end
+  for _, id in ipairs(C_AreaPoiInfo.GetAreaPOIForMap(map) or {}) do
+    local info = C_AreaPoiInfo.GetAreaPOIInfo(map, id)
+    local name = info and ns.safe(info.name)
+    if name and R.OWNER[info.textureIndex] == side and R.GRAVEYARD[info.textureIndex] then return name end
+  end
+end
+
+-- Battlegrounds like Warsong Gulch (zone.rezSync) rez every graveyard on one shared timer, so learning
+-- our wave gives the other side's too - an estimate ("est.") until we die at their graveyard ourselves.
+function R.mirror(secs, owner)
+  local z = ns.current
+  if not (z and z.rezSync and owner) then return end
+  local other = owner == "alliance" and "horde" or "alliance"
+  local name = R.graveyardOf(other) or ((other == "alliance" and "Alliance" or "Horde") .. " graveyard")
+  local w = R.waves[name]
+  if w and not w.guess then return end
+  B.stop("wave:" .. name)
+  R.waves[name] = { next = GetTime() + secs, owner = other, guess = true }
 end
 
 function R.label(name, w)

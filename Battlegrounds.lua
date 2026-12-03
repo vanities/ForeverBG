@@ -94,7 +94,7 @@ end
 ns.registerZone({ 529, 2107, 1681, 2177 }, AB)
 
 -- ================================================================= Warsong Gulch
-local WSG = { caps = false, name = "Warsong Gulch", RESPAWN = 12 }
+local WSG = { caps = false, name = "Warsong Gulch", RESPAWN = 12, rezSync = true }   -- rezSync: see Rez.mirror
 G.WSG = WSG
 
 -- caps for each side. Tries a two-sided bar first, then the "x/3" texts (Alliance first, then Horde).
