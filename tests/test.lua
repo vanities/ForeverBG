@@ -186,6 +186,11 @@ test("games to exalted: rep per win / loss measured per game, marks learned from
   ok(ns.RepTrack.line("Warsong Gulch"):find("6 marks %(turn some in"), ns.RepTrack.line("Warsong Gulch"))
   M.world.items[20558] = 3; M.world.rep[889] = M.world.rep[889] + 150; M.fire("UPDATE_FACTION")
   ok(ns.RepTrack.line("Warsong Gulch"):find("3 marks = %+150"), ns.RepTrack.line("Warsong Gulch"))
+  -- the other order: rep first, bags a moment later
+  ns.db.rep["Warsong Gulch"].perMark = nil
+  M.world.rep[889] = M.world.rep[889] + 210; M.fire("UPDATE_FACTION")
+  M.advance(1); M.world.items[20558] = 0; M.fire("BAG_UPDATE_DELAYED")
+  eq(ns.db.rep["Warsong Gulch"].perMark, 70, "rep then bags still pairs up")
   M.world.rep[889] = 42000; ok(ns.RepTrack.line("Warsong Gulch"):find("Exalted"))
   SlashCmdList.FOREVERBG("rep"); ok(M.printed[#M.printed], "rep report prints")
   M.world.rep, M.world.items = nil, nil

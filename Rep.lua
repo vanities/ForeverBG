@@ -79,15 +79,21 @@ function R.leave()
 end
 
 -- ------------------------------------------------------------- marks: learn rep per mark from a turn-in
-R.last = {}
+R.last, R.pend = {}, {}
 function R.watch()
   if ns.current then return end
+  local t = GetTime()
   for bg in pairs(R.BG) do
     local s = R.standing(R.faction(bg))
     local n = R.marks(bg)
     local prev = R.last[bg]
-    if s and prev and n < prev.marks and s > prev.s then
-      stats(bg).perMark = (s - prev.s) / (prev.marks - n)
+    if s and prev then
+      -- the rep and the bag update arrive as separate events, in either order: pair them within a few seconds
+      local p = R.pend[bg]
+      if not p or t - p.t > 10 then p = { rep = 0, marks = 0, t = t }; R.pend[bg] = p end
+      if s > prev.s then p.rep, p.t = p.rep + (s - prev.s), t end
+      if n < prev.marks then p.marks, p.t = p.marks + (prev.marks - n), t end
+      if p.rep > 0 and p.marks > 0 then stats(bg).perMark = p.rep / p.marks; R.pend[bg] = nil end
     end
     if s then R.last[bg] = { s = s, marks = n } end
   end
