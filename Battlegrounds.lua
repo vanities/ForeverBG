@@ -118,9 +118,40 @@ function WSG.read()
   end
 end
 
-function WSG:enter() self.prev = nil; self.lastLine = nil; self:update() end
+-- Flag probe (temporary, to build a "dropped flag returns" timer): battleground chat is secret here, so the map's flag
+-- positions are the only way to see a drop. Logs every change of the flags on the map (and of the score widgets) to
+-- ForeverBGDB.flagLog with the match time; read it after a game to learn what a dropped flag looks like.
+WSG.LOG_MAX = 600
+function WSG.flagProbe()
+  local log = ns.db and ns.db.flagLog
+  if not log or not (C_PvP and C_PvP.GetBattlefieldFlagPosition) then return end
+  local map = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+  local n = GetNumBattlefieldFlagPositions and ns.safe(GetNumBattlefieldFlagPositions()) or 0
+  if not map or type(n) ~= "number" then return end
+  local parts = {}
+  for i = 1, math.min(n, 4) do
+    local ok, x, y, tex = pcall(C_PvP.GetBattlefieldFlagPosition, i, map)
+    x, y, tex = ok and ns.safe(x), ok and ns.safe(y), ok and ns.safe(tex)
+    parts[#parts + 1] = (type(x) == "number" and type(y) == "number")
+        and string.format("%d:%.3f,%.3f:%s", i, x, y, tostring(tex)) or (i .. ":-:" .. tostring(tex))
+  end
+  local ws = {}
+  for _, w in ipairs(ns.readWidgets()) do ws[#ws + 1] = tostring(w.id or "") .. "=" .. tostring(w.text or w.left or "") .. "/" .. tostring(w.state or "") end
+  local line = table.concat(parts, " ") .. " | " .. table.concat(ws, ";")
+  if line == WSG.lastProbe then return end
+  WSG.lastProbe = line
+  log[#log + 1] = string.format("%d %s", math.floor(matchTime() or 0), line)
+  while #log > WSG.LOG_MAX do table.remove(log, 1) end
+end
+
+function WSG:enter()
+  self.prev = nil; self.lastLine = nil; WSG.lastProbe = nil
+  if ns.db then ns.db.flagLog = ns.db.flagLog or {}; local l = ns.db.flagLog; l[#l + 1] = "--- new game " .. (date and date("%m-%d %H:%M") or "") end
+  self:update()
+end
 function WSG:exit() P.hide() end
 function WSG:update()
+  pcall(WSG.flagProbe)
   local our, their, max = WSG.read()
   local mt = matchTime()
   local clock = mt and (GREY .. "game time " .. ns.mmss(mt) .. "|r") or nil

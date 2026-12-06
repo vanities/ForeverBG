@@ -89,7 +89,9 @@ C_AreaPoiInfo = {
   GetAreaPOIInfo = function(_, id) return M.world.pois[id] end,
 }
 C_Minimap = { GetPOITextureCoords = function() return 0, 0.1, 0, 0.1 end }
-C_PvP = { GetActiveMatchDuration = function() return M.world.matchTime end }
+C_PvP = { GetActiveMatchDuration = function() return M.world.matchTime end,
+  GetBattlefieldFlagPosition = function(i) local f = (M.world.flags or {})[i]; if f then return f[1], f[2], f[3] end; return nil, nil, 0 end }
+function GetNumBattlefieldFlagPositions() return #(M.world.flags or {}) end
 function GetMaxBattlefieldID() return #M.world.queues end
 function GetBattlefieldStatus(i) local q = M.world.queues[i]; return q.status, q.map end
 function GetBattlefieldPortExpiration(i) return M.world.queues[i].port or 0 end

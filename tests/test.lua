@@ -258,6 +258,20 @@ test("rez waves in Warsong Gulch: one shared bar for both sides, not in Arathi B
   local n = 0; for _ in pairs(ns.Rez.waves) do n = n + 1 end
   eq(n, 1, "only our own graveyard in Arathi Basin")
 end)
+test("Warsong Gulch flag probe: logs each change of the flags on the map, once", function()
+  local ns = M.boot()
+  M.world.instance = { "Warsong Gulch", "pvp", 0, "", 20, 0, false, 489 }; M.world.map = 1460
+  M.world.flags = { { 0.5, 0.2, 111 } }
+  M.fire("PLAYER_ENTERING_WORLD"); M.advance(3)
+  local log = ns.db.flagLog
+  ok(log and log[1]:find("new game"), "game marker")
+  local n = #log
+  ok(log[n]:find("1:0.500,0.200:111"), "flag logged: " .. tostring(log[n]))
+  M.advance(3); eq(#log, n, "unchanged flags are not logged again")
+  M.world.flags = { { 0.4, 0.6, 222 } }; M.advance(1.1)
+  eq(#log, n + 1); ok(log[n + 1]:find("1:0.400,0.600:222"))
+  M.world.flags = nil
+end)
 test("body rez: corpse delay bar, res offer, gone when alive / off / outside a battleground", function()
   local ns = M.boot()
   M.ab(0, 0, 0, 0); M.fire("PLAYER_ENTERING_WORLD")
