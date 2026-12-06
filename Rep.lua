@@ -125,21 +125,119 @@ function R.bonusRatio()
   return rs[math.floor((#rs + 1) / 2)]
 end
 
+-- Starting assumptions for a normal week, until your own games replace them (Forever's numbers aren't published).
+-- Warsong Gulch: a bonus-week win measured +135, a loss +0; 1.5x for the bonus week gives the normal-week win.
+R.ASSUME = {
+  ["Warsong Gulch"]     = { win = 90,  loss = 0 },
+  ["Darkspear Islands"] = { win = 90,  loss = 0 },
+  ["Arathi Basin"]      = { win = 100, loss = 40 },
+  ["Alterac Valley"]    = { win = 400, loss = 150 },
+}
+R.BONUS_ASSUME = 1.5
+-- the quest turn-in: every 3 wins -> +100 rep (repeatable unless set to once a week in the Calculator tab)
+R.TURNIN = { every = 3, rep = 100, weekly = false }
+
 -- rep per win / loss for a bonus week or a normal one: w, l, wins counted, losses counted, how ("measured",
--- "scaled" = the other kind times the bonus ratio, "borrowed" = the other kind as is, nil = nothing yet)
+-- "scaled" = the other kind of week times the bonus ratio, "assumed" = R.ASSUME)
 function R.rates(bg, bonus)
   local st = stats(bg)
   local W, L = bonus and st.bwin or st.win, bonus and st.bloss or st.loss
   if #W + #L > 0 then return avg(W), avg(L), #W, #L, "measured" end
+  local ratio = R.bonusRatio() or R.BONUS_ASSUME
   local W2, L2 = bonus and st.win or st.bwin, bonus and st.loss or st.bloss
-  if #W2 + #L2 == 0 then return nil, nil, 0, 0, nil end
-  local w, l = avg(W2), avg(L2)
-  local ratio = R.bonusRatio()
-  if ratio then
+  if #W2 + #L2 > 0 then
+    local w, l = avg(W2), avg(L2)
     local k = bonus and ratio or 1 / ratio
     return w and w * k, l and l * k, #W2, #L2, "scaled"
   end
-  return w, l, #W2, #L2, "borrowed"
+  local a = R.ASSUME[bg]
+  if not a then return nil, nil, 0, 0, nil end
+  local k = bonus and ratio or 1
+  return a.win * k, a.loss * k, 0, 0, "assumed"
+end
+
+-- the turn-in settings for bg (Calculator tab overrides, else R.TURNIN), and the rep it adds per win
+function R.turnin(bg)
+  local c = ns.db and ns.db.calc and ns.db.calc[bg] or {}
+  local t = { every = c.every or R.TURNIN.every, rep = c.turnRep or R.TURNIN.rep, weekly = c.weekly }
+  if t.weekly == nil then t.weekly = R.TURNIN.weekly end
+  t.perWin = (not t.weekly and t.every > 0) and t.rep / t.every or 0
+  return t
+end
+
+-- Calculator: day by day through the real rotation until exalted.
+-- p = { left, winB, winN, lossB, lossN, wr (0-1), perDay, every, turnRep, weekly, bonusAt = fn(t) -> bool, t0, maxDays }
+-- -> { games, wins, days, reached (bool), onlyBonusGames, allWinsBonus, allWinsNormal }
+function R.calc(p)
+  local left = p.left
+  local out = { games = 0, wins = 0, days = 0 }
+  local turnPerWin = (not p.weekly and p.every > 0) and p.turnRep / p.every or 0
+  local function g(rep) return rep > 0 and math.ceil(p.left / rep) or nil end
+  out.allWinsBonus, out.allWinsNormal = g(p.winB + turnPerWin), g(p.winN + turnPerWin)
+  local perGameB = p.wr * (p.winB + turnPerWin) + (1 - p.wr) * p.lossB
+  out.onlyBonusGames = perGameB > 0 and math.ceil(left / perGameB) or nil
+  if left <= 0 then out.reached = true; return out end
+  if p.perDay <= 0 then return out end
+  local weekWins, weekStart = 0, nil
+  for d = 0, (p.maxDays or 730) - 1 do
+    local t = p.t0 + d * 86400
+    local bonus = p.bonusAt(t)
+    local ws = p.weekOf and p.weekOf(t) or math.floor(d / 7)
+    if ws ~= weekStart then weekStart, weekWins = ws, 0 end
+    for _ = 1, p.perDay do
+      local win, rep = p.wr, 0
+      rep = win * ((bonus and p.winB or p.winN) + turnPerWin) + (1 - win) * (bonus and p.lossB or p.lossN)
+      out.games, out.wins = out.games + 1, out.wins + win
+      weekWins = weekWins + win
+      if p.weekly and p.every > 0 and weekWins >= p.every and weekWins - win < p.every then rep = rep + p.turnRep end
+      left = left - rep
+      if left <= 0 then
+        out.days, out.reached = d + 1, true
+        out.wins = math.ceil(out.wins)
+        return out
+      end
+    end
+  end
+  out.days = p.maxDays or 730
+  out.wins = math.ceil(out.wins)
+  return out
+end
+
+-- the Calculator tab's inputs for bg: your own numbers (or the assumptions), with the tab's edits on top
+R.CALC_FIELDS = { "left", "winB", "winN", "lossB", "lossN", "wrPct", "perDay", "every", "turnRep" }
+function R.calcInputs(bg)
+  local c = ns.db.calc and ns.db.calc[bg] or {}
+  local s = R.standing(R.faction(bg))
+  local st = stats(bg)
+  local marksRep = st.perMark and R.marks(bg) * st.perMark or 0
+  local wb, lb = R.rates(bg, true)
+  local wn, ln = R.rates(bg, false)
+  local W, L = st.wins or 0, st.losses or 0
+  local t = R.turnin(bg)
+  local d = {
+    left = s and math.max(0, R.EXALTED - s - marksRep) or R.EXALTED - 21000,
+    winB = wb or 0, winN = wn or 0, lossB = lb or 0, lossN = ln or 0,
+    wrPct = (W + L > 0) and math.floor(W / (W + L) * 100 + 0.5) or 50,
+    perDay = 10, every = t.every, turnRep = t.rep,
+  }
+  local out = { weekly = t.weekly, marksRep = marksRep, auto = {} }
+  for _, k in ipairs(R.CALC_FIELDS) do
+    out[k] = c[k] or d[k]
+    out.auto[k] = c[k] == nil
+  end
+  return out
+end
+
+function R.calcFor(bg)
+  local i = R.calcInputs(bg)
+  local ws0 = R.weekStart()
+  local function weekOf(t) return math.floor((t - ws0) / R.WEEK) end
+  local r = R.calc({
+    left = i.left, winB = i.winB, winN = i.winN, lossB = i.lossB, lossN = i.lossN, wr = math.max(0, math.min(100, i.wrPct)) / 100,
+    perDay = math.floor(i.perDay), every = i.every, turnRep = i.turnRep, weekly = i.weekly,
+    t0 = now(), weekOf = weekOf, bonusAt = function(t) return R.weekBG(weekOf(t)) == bg end,
+  })
+  return r, i
 end
 
 -- ------------------------------------------------------------- per game
@@ -245,7 +343,8 @@ local function day(t) return date and date("%a %b %d", t) or "" end
 -- "12 wins or 31 losses (~18 games at your 55% win rate)" for `left` rep; nil when nothing is measured yet
 function R.gamesText(bg, left, bonus)
   local w, l, nw, nl = R.rates(bg, bonus)
-  local gw, gl = games(left, w), games(left, l)
+  local tp = R.turnin(bg).perWin
+  local gw, gl = games(left, w and (w + tp)), games(left, l)
   local parts = {}
   if gw then parts[#parts + 1] = gw .. " wins" end
   if gl then parts[#parts + 1] = gl .. " losses" end
@@ -253,7 +352,7 @@ function R.gamesText(bg, left, bonus)
   local txt = table.concat(parts, " or ")
   if w and l and nw + nl >= 4 then
     local wr = nw / (nw + nl)
-    local g = games(left, wr * w + (1 - wr) * l)
+    local g = games(left, wr * (w + tp) + (1 - wr) * l)
     if g then txt = txt .. string.format(" (~%d games at your %d%% win rate)", g, math.floor(wr * 100 + 0.5)) end
   end
   return txt
@@ -271,7 +370,7 @@ function R.line(bg)
   txt = txt .. (g and (" - " .. g .. (bonus and " at bonus-week rep" or "")) or " - finish a game to learn rep per game")
   if g then
     local w2, _, _, _, how2 = R.rates(bg, not bonus)
-    local g2 = games(left, w2)
+    local g2 = games(left, w2 and (w2 + R.turnin(bg).perWin))
     if g2 then txt = txt .. string.format(" (%s: %d wins%s)", bonus and "normal weeks" or "bonus week", g2, how2 ~= "measured" and ", est." or "") end
   end
   local st, n = stats(bg), R.marks(bg)
@@ -293,7 +392,7 @@ function R.summary(bg)
   local function per(b)
     local w, l, _, _, how = R.rates(bg, b)
     if not how then return end
-    local est = how ~= "measured" and " est." or ""
+    local est = how == "assumed" and " (assumed)" or how ~= "measured" and " est." or ""
     return string.format("%s %s win, %s loss%s", b and "bonus week" or "normal week",
       w and ("+" .. num(w)) or "?", l and ("+" .. num(l)) or "?", est)
   end
@@ -327,7 +426,7 @@ function R.summary(bg)
     local left = R.EXALTED - s
     local function wins(b)
       local w, _, _, _, how = R.rates(bg, b)
-      local g = games(left, w)
+      local g = games(left, w and (w + R.turnin(bg).perWin))
       return g and string.format("%s%d wins%s", b and "bonus week " or "normal week ", g, how ~= "measured" and " (est.)" or "")
     end
     local g = R.gamesText(bg, left, bonus)

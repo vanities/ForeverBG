@@ -6,6 +6,11 @@
 - Bonus week: the battleground of the week (Warsong Gulch, Darkspear Islands, Arathi Basin, moving on at the
   Tuesday reset) is shown on the Stats tab and in `/fbg rep`. Rep per game is kept apart for bonus and normal weeks, and games to exalted are shown for both. A week you
   haven't played yet is estimated from the bonus ratio seen in your other battlegrounds (marked "est.").
+- Calculator tab: pick a battleground, edit rep per win / loss (bonus and normal week), win rate, games a day and
+  the quest turn-in (every 3 wins -> +100 rep, repeatable or once a week); it walks the real bonus-week rotation
+  and shows the days, games and date to exalted.
+- Games to exalted counts the turn-in, and starts from assumptions (Warsong Gulch: +135 a bonus-week win) until
+  your own games replace them.
 - Darkspear Islands rep: its faction is found from your first finished game there.
 - Settings window redone with tabs: Bars, Timers, Panel, Stats. Labels fit their column now.
 - Stats tab: your record per battleground, rep bar, rep per win / loss, games left to exalted, marks and what

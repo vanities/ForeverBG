@@ -69,6 +69,9 @@ O.LAYOUT = {
 
   { "tab", "Stats" },
   { "stats" },
+
+  { "tab", "Calculator" },
+  { "calc" },
 }
 
 O.COL_W = 270
@@ -231,6 +234,131 @@ local function stats(parent)
   return holder, 440
 end
 
+-- ------------------------------------------------------------------ Calculator tab
+local function calc(parent)
+  local holder = CreateFrame("Frame", nil, parent)
+  holder:SetSize(O.COL_W * 2 + 40, 430)
+  local RT = ns.RepTrack
+  holder.bg = RT and RT.weekBG(0) or "Warsong Gulch"
+  local boxes = {}
+  holder.boxes = boxes
+  local function num(n) n = math.floor((n or 0) + 0.5); return BreakUpLargeNumbers and BreakUpLargeNumbers(n) or tostring(n) end
+
+  -- battleground picker
+  local pick = CreateFrame("Button", nil, holder, hasTemplate("UIPanelButtonTemplate") and "UIPanelButtonTemplate" or nil)
+  pick:SetSize(200, 24); pick:SetPoint("TOPLEFT", 4, 0)
+  local pickL = holder:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); pickL:SetPoint("LEFT", pick, "RIGHT", 8, 0)
+  pickL:SetText("click for the next battleground")
+
+  local function setField(k, v)
+    ns.db.calc = ns.db.calc or {}
+    ns.db.calc[holder.bg] = ns.db.calc[holder.bg] or {}
+    ns.db.calc[holder.bg][k] = v
+  end
+
+  -- one input row: label, box (+ optional second box on the same row)
+  local y = -38
+  local function row(label, keys, hint)
+    local l = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlight"); l:SetPoint("TOPLEFT", 4, y - 3); l:SetText(label)
+    for n, k in ipairs(keys) do
+      local e = CreateFrame("EditBox", nil, holder, hasTemplate("InputBoxTemplate") and "InputBoxTemplate" or nil)
+      e:SetSize(64, 20); e:SetPoint("TOPLEFT", 150 + (n - 1) * 84, y)
+      if e.SetAutoFocus then e:SetAutoFocus(false) end
+      if e.SetJustifyH then e:SetJustifyH("RIGHT") end
+      local function commit(self)
+        local v = tonumber((self:GetText() or ""):gsub(",", ""), 10)
+        if v then setField(k, v) end
+        if self.ClearFocus then self:ClearFocus() end
+        holder.refresh()
+      end
+      e:SetScript("OnEnterPressed", commit)
+      e:SetScript("OnEditFocusLost", commit)
+      e:SetScript("OnEscapePressed", function(self) if self.ClearFocus then self:ClearFocus() end; holder.refresh() end)
+      boxes[k] = e
+    end
+    if hint then
+      local h = holder:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); h:SetPoint("TOPLEFT", 150 + #keys * 84, y - 4); h:SetText(hint)
+    end
+    y = y - 26
+  end
+  local cols = holder:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); cols:SetPoint("TOPLEFT", 150, y + 2)
+  cols:SetText("bonus week          normal week"); y = y - 14
+  row("Rep per win", { "winB", "winN" })
+  row("Rep per loss", { "lossB", "lossN" })
+  y = y - 6
+  row("Rep to exalted", { "left" }, "marks you hold already counted")
+  row("Win rate %", { "wrPct" })
+  row("Games a day", { "perDay" })
+  y = y - 6
+  row("Turn-in: every", { "every", "turnRep" }, "wins  ->  rep")
+  local weekly = CreateFrame("Button", nil, holder, hasTemplate("UIPanelButtonTemplate") and "UIPanelButtonTemplate" or nil)
+  weekly:SetSize(148, 22); weekly:SetPoint("TOPLEFT", 150, y)
+  weekly:SetScript("OnClick", function()
+    local i = RT.calcInputs(holder.bg)
+    setField("weekly", not i.weekly); holder.refresh()
+  end)
+  y = y - 34
+  local reset = CreateFrame("Button", nil, holder, hasTemplate("UIPanelButtonTemplate") and "UIPanelButtonTemplate" or nil)
+  reset:SetSize(148, 22); reset:SetPoint("TOPLEFT", 150, y)
+  if reset.SetText then reset:SetText("Use my numbers") end
+  reset:SetScript("OnClick", function() if ns.db.calc then ns.db.calc[holder.bg] = nil end; holder.refresh() end)
+  local src = holder:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); src:SetPoint("TOPLEFT", 4, y - 30)
+  if src.SetWidth then src:SetWidth(280); src:SetJustifyH("LEFT") end
+
+  -- results on the right
+  local RX = O.COL_W + 60
+  local res = {}
+  local rh = holder:CreateFontString(nil, "OVERLAY", "GameFontNormal"); rh:SetPoint("TOPLEFT", RX, -38); rh:SetText("Exalted")
+  for k = 1, 8 do
+    local fs = holder:CreateFontString(nil, "OVERLAY", k == 1 and "GameFontHighlightLarge" or "GameFontHighlight")
+    fs:SetPoint("TOPLEFT", RX, -40 - k * 24 - (k > 1 and 8 or 0))
+    if fs.SetWidth then fs:SetWidth(O.COL_W - 30); fs:SetJustifyH("LEFT") end
+    res[k] = fs
+  end
+
+  pick:SetScript("OnClick", function()
+    local order = RT.ORDER
+    local cur = 1
+    for i, b in ipairs(order) do if b == holder.bg then cur = i end end
+    holder.bg = order[cur % #order + 1]
+    holder.refresh()
+  end)
+
+  holder.refresh = function()
+    if not RT then return end
+    local r, i = RT.calcFor(holder.bg)
+    if pick.SetText then pick:SetText(holder.bg) end
+    for k, e in pairs(boxes) do
+      local v = i[k]
+      e:SetText(k == "left" and num(v) or tostring(math.floor(v * 10 + 0.5) / 10))
+      if e.SetTextColor then if i.auto[k] then e:SetTextColor(0.75, 0.75, 0.75) else e:SetTextColor(1, 0.82, 0) end end
+    end
+    if weekly.SetText then weekly:SetText(i.weekly and "once a week" or "every time (repeatable)") end
+    local how = select(5, RT.rates(holder.bg, RT.weekBG(0) == holder.bg))
+    src:SetText("Grey = your own numbers (or a starting assumption); gold = your edit. Rep per game now: "
+      .. (how or "?") .. ".  Marks you hold: +" .. num(i.marksRep) .. " rep.")
+    local nextB = RT.nextBonus(holder.bg)
+    if i.left <= 0 then
+      res[1]:SetText("|cff33ccffAlready there|r"); for k = 2, #res do res[k]:SetText("") end
+      return
+    end
+    if r.reached then
+      res[1]:SetText(string.format("|cff33ff33%d days|r  -  %s", r.days, date and date("%a %b %d", (time and time() or 0) + r.days * 86400) or ""))
+    else
+      res[1]:SetText("|cffff4444not within 2 years|r at these numbers")
+    end
+    res[2]:SetText(string.format("%s games, about %s wins", num(r.games), num(r.wins)))
+    res[3]:SetText(string.format("at %d%% wins, %d games a day", i.wrPct, i.perDay))
+    res[4]:SetText(nextB == 0 and "|cff33ff33Bonus week now|r for this one" or nextB and string.format("Bonus week in %d week%s", nextB, nextB == 1 and "" or "s") or "No bonus week for this one")
+    res[5]:SetText("If you won every game:")
+    res[6]:SetText(string.format("   %s wins in bonus weeks", r.allWinsBonus and num(r.allWinsBonus) or "?"))
+    res[7]:SetText(string.format("   %s wins in normal weeks", r.allWinsNormal and num(r.allWinsNormal) or "?"))
+    res[8]:SetText(i.weekly and string.format("Turn-in: +%d once a week after %d wins", i.turnRep, i.every)
+                   or string.format("Turn-in: +%d every %d wins (+%s a win)", i.turnRep, i.every, num(i.every > 0 and i.turnRep / i.every or 0)))
+  end
+  return holder, 440
+end
+
 -- ------------------------------------------------------------------ window
 local W, H, TOP = 620, 560, -66
 function O.build()
@@ -270,7 +398,8 @@ function O.build()
       elseif kind == "cycle" then w, dy = cycle(page, c[2], c[3])
       elseif kind == "colors" then w, dy = colors(page)
       elseif kind == "note" then w, dy = note(page, c[2])
-      elseif kind == "stats" then w, dy = stats(page); f.stats = w end
+      elseif kind == "stats" then w, dy = stats(page); f.stats = w
+      elseif kind == "calc" then w, dy = calc(page); f.calc = w end
       w:SetPoint("TOPLEFT", x + (w.indent or (kind == "note" and 30 or 0)), y)
       y = y - dy
       if kind == "note" then y = y - 4 end
@@ -290,6 +419,7 @@ function O.build()
     f.current = i
     ns.db.optionsTab = i
     if f.pages[i].title == "Stats" and f.stats then f.stats.refresh() end
+    if f.pages[i].title == "Calculator" and f.calc then f.calc.refresh() end
   end
   for i, p in ipairs(f.pages) do
     local t

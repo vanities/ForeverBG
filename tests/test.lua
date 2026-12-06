@@ -186,6 +186,7 @@ test("match clock: the game's own timer, else since the battle began; off in set
 end)
 test("games to exalted: rep per win / loss measured per game, marks learned from a turn-in", function()
   local ns = M.boot()
+  ns.RepTrack.TURNIN.rep = 0   -- numbers below are without the quest turn-in
   local WSG = { "Warsong Gulch", "pvp", 0, "", 20, 0, false, 489 }
   local OUT = { "Orgrimmar", "none", 0, "", 0, 0, false, 1 }
   M.world.rep = { [889] = 30000 }; M.world.map = 1460
@@ -429,7 +430,7 @@ test("settings window builds; checkbox and slider write settings", function()
   local sl = f.controls.width.slider; sl:SetValue(333); eq(ns.db.width, 330, "snapped to step 10")
   f:Hide(); ok(not ForeverBGAnchor.bg.shown, "drag handle stayed after closing settings")
   -- tabs: one page shown at a time, the choice is remembered
-  eq(#f.pages, 4); eq(f.pages[4].title, "Stats")
+  eq(#f.pages, 5); eq(f.pages[4].title, "Stats"); eq(f.pages[5].title, "Calculator")
   f:Show(); ok(f.pages[1].shown and not f.pages[2].shown)
   f.tabs[4].scripts.OnClick(f.tabs[4]); ok(f.pages[4].shown and not f.pages[1].shown); eq(ns.db.optionsTab, 4)
   f:Hide(); f.current = nil; f:Show(); ok(f.pages[4].shown, "reopens on the last tab")
@@ -480,6 +481,7 @@ test("rep: bonus and normal weeks both shown; the missing one scaled by the bonu
     ["Warsong Gulch"] = { v = 2, bwin = { 150 }, win = { 100 } },          -- bonus pays 1.5x here
     ["Arathi Basin"]  = { v = 2, win = { 200, 200 }, loss = { 80 } },     -- never played in a bonus week
   } })
+  ns.RepTrack.TURNIN.rep = 0   -- numbers below are without the quest turn-in
   local RT = ns.RepTrack
   eq(RT.bonusRatio(), 1.5)
   local w, l, _, _, how = RT.rates("Arathi Basin", true)
@@ -494,8 +496,58 @@ test("rep: bonus and normal weeks both shown; the missing one scaled by the bonu
   ok(RT.line("Warsong Gulch"):find("normal weeks: 2 wins"), RT.line("Warsong Gulch"))
   M.world.rep = nil
 end)
+test("turn-in (every 3 wins -> +100) counts toward games left; calculator walks the real rotation", function()
+  local ns = M.boot({ rep = { ["Warsong Gulch"] = { v = 2, bwin = { 150 }, bloss = { 0 }, win = { 100 }, loss = { 0 } } } })
+  local RT = ns.RepTrack
+  M.world.rep = { [889] = 42000 - 1000 }
+  eq(RT.turnin("Warsong Gulch").perWin, 100 / 3)
+  -- bonus week (mock clock): 150 + 33.3 a win -> 6 wins
+  ok(RT.line("Warsong Gulch"):find("1000 to exalted %- 6 wins"), RT.line("Warsong Gulch"))
+  ns.db.calc = { ["Warsong Gulch"] = { weekly = true } }
+  ok(RT.line("Warsong Gulch"):find("1000 to exalted %- 7 wins"), "once a week: not per win")
+  -- calculator: 4 bonus days then normal, 10 games a day, 50% wins
+  local t0 = 0
+  local function p(over)
+    local q = { left = 10000, winB = 150, winN = 100, lossB = 0, lossN = 0, wr = 0.5, perDay = 10, every = 3, turnRep = 100,
+                weekly = false, t0 = t0, bonusAt = function(t) return t < 4 * 86400 end, weekOf = function(t) return math.floor(t / (7 * 86400)) end }
+    for k, v in pairs(over or {}) do q[k] = v end
+    return q
+  end
+  local r = RT.calc(p())
+  -- days 1-4: 10 games * 0.5 * (150 + 33.3) = 916.7 a day = 3667; then 10 * 0.5 * 133.3 = 666.7 a day -> 10 more days
+  eq(r.reached, true); eq(r.days, 14); eq(r.games, 135)
+  eq(r.allWinsBonus, 55); eq(r.allWinsNormal, 75)
+  eq(r.onlyBonusGames, 110)
+  local wk = RT.calc(p({ weekly = true }))
+  ok(wk.days > r.days, "weekly turn-in is slower: " .. wk.days)
+  eq(RT.calc(p({ perDay = 0 })).reached, nil)
+  eq(RT.calc(p({ left = 0 })).reached, true)
+  M.world.rep = nil
+end)
+test("calculator tab: your numbers by default, edits stick, results follow", function()
+  local ns = M.boot()
+  M.world.rep = { [889] = 41000 }
+  SlashCmdList.FOREVERBG(""); local f = ForeverBGOptions
+  f.tabs[5].scripts.OnClick(f.tabs[5])
+  local c = f.calc
+  eq(c.bg, "Warsong Gulch", "starts on the bonus-week battleground")
+  local i = ns.RepTrack.calcInputs("Warsong Gulch")
+  eq(i.winB, 135, "assumed bonus win"); eq(i.winN, 90); eq(i.left, 1000); eq(i.every, 3); eq(i.turnRep, 100); ok(i.auto.winB)
+  -- 1000 rep, 50% of 10 a day at (135 + 33.3) a win: done on day 2
+  local r = ns.RepTrack.calcFor("Warsong Gulch"); eq(r.reached, true); eq(r.days, 2)
+  -- type 100% win rate into its box and press Enter
+  local box = c.boxes.wrPct; box:SetText("100"); box.scripts.OnEnterPressed(box)
+  eq(ns.db.calc["Warsong Gulch"].wrPct, 100)
+  eq(ns.RepTrack.calcInputs("Warsong Gulch").auto.wrPct, false)
+  eq(ns.RepTrack.calcFor("Warsong Gulch").days, 1)
+  eq(c.boxes.left:GetText(), "1000"); box:SetText("abc"); box.scripts.OnEnterPressed(box); eq(ns.db.calc["Warsong Gulch"].wrPct, 100, "junk ignored")
+  -- "Use my numbers" clears edits; next battleground
+  ns.db.calc = nil; c.refresh(); eq(ns.RepTrack.calcInputs("Warsong Gulch").wrPct, 50)
+  M.world.rep = nil
+end)
 test("stats tab: record, rep bar, games left, marks", function()
   local ns = M.boot()
+  ns.RepTrack.TURNIN.rep = 0   -- numbers below are without the quest turn-in
   M.world.rep = { [889] = 32800 }; M.world.items = { [20558] = 4 }
   ns.db.rep = { ["Warsong Gulch"] = { v = 2, bwin = { 1000, 1000 }, bloss = { 400, 400 }, wins = 7, losses = 3, perMark = 50 } }
   local d = ns.RepTrack.summary("Warsong Gulch")
