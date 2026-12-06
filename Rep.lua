@@ -214,6 +214,18 @@ function R.turnin(bg)
   return t
 end
 
+-- rep the marks you hold will give when turned in (measured rep per mark, else the turn-in's rep / wins)
+function R.marksRep(bg)
+  local n = R.marks(bg)
+  if n <= 0 then return 0 end
+  local st = stats(bg)
+  local t = R.turnin(bg)
+  local per = st.perMark or (t.every > 0 and t.rep / t.every) or 0
+  return n * per
+end
+-- rep still to earn by playing: to exalted, minus what your marks will bring
+function R.toEarn(bg, s) return math.max(0, R.EXALTED - s - R.marksRep(bg)) end
+
 -- Calculator: day by day through the real rotation until exalted.
 -- p = { left, winB, winN, lossB, lossN, wr (0-1), perDay, every, turnRep, weekly, bonusAt = fn(t) -> bool, t0, maxDays }
 -- -> { games, wins, days, reached (bool), onlyBonusGames, allWinsBonus, allWinsNormal }
@@ -258,13 +270,13 @@ function R.calcInputs(bg)
   local c = ns.db.calc and ns.db.calc[bg] or {}
   local s = R.standing(R.faction(bg))
   local st = stats(bg)
-  local marksRep = st.perMark and R.marks(bg) * st.perMark or 0
+  local marksRep = R.marksRep(bg)
   local wb, lb = R.rates(bg, true)
   local wn, ln = R.rates(bg, false)
   local W, L = st.wins or 0, st.losses or 0
   local t = R.turnin(bg)
   local d = {
-    left = s and math.max(0, R.EXALTED - s - marksRep) or R.EXALTED - 21000,
+    left = s and R.toEarn(bg, s) or R.EXALTED - 21000,
     winB = wb or 0, winN = wn or 0, lossB = lb or 0, lossN = ln or 0,
     wrPct = (W + L > 0) and math.floor(W / (W + L) * 100 + 0.5) or 50,
     perDay = 10, every = t.every, turnRep = t.rep,
@@ -412,7 +424,7 @@ function R.line(bg)
   local s, name, done = R.standing(R.faction(bg))
   if not s then return end
   if done then return (name or bg) .. ": Exalted" end
-  local left = R.EXALTED - s
+  local left = R.toEarn(bg, s)
   local bonus = R.weekBG(0) == bg
   local txt = string.format("%s: %s to exalted", name or bg, num(left))
   local g = R.gamesText(bg, left, bonus)
@@ -472,7 +484,7 @@ function R.summary(bg)
       out.progress = (s - tier.lo) / (tier.hi - tier.lo)
       out.barText = string.format("%s  %s / %s", label, num(s - tier.lo), num(tier.hi - tier.lo))
     end
-    local left = R.EXALTED - s
+    local left = R.toEarn(bg, s)
     local function wins(b)
       local w, _, _, _, how = R.rates(bg, b)
       local g = games(left, w and (w + R.turnin(bg).perWin))
@@ -481,10 +493,11 @@ function R.summary(bg)
     local g = R.gamesText(bg, left, bonus)
     if g then
       local other = wins(not bonus)
-      out.left = string.format("To exalted: %s rep  =  %s%s", num(left), g, bonus and " now" or "")
+      local mk = R.marksRep(bg)
+      out.left = string.format("To earn: %s rep%s  =  %s%s", num(left), mk > 0 and (" (after +" .. num(mk) .. " from marks)") or "", g, bonus and " now" or "")
       if other then out.left = out.left .. "   ·   " .. other end
     else
-      out.left = string.format("To exalted: %s rep  -  finish a game here to estimate games left", num(left))
+      out.left = string.format("To earn: %s rep  -  finish a game here to estimate games left", num(left))
     end
   end
   return out
@@ -498,7 +511,7 @@ function R.short(bg)
   if done then return "|cff33ccffExalted|r" end
   local bonus = R.weekBG(0) == bg
   local w = R.rates(bg, bonus)
-  local g = games(R.EXALTED - s, w and (w + R.turnin(bg).perWin))
+  local g = games(R.toEarn(bg, s), w and (w + R.turnin(bg).perWin))
   if not g then return end
   return string.format("|cff9e998fExalted in|r %d win%s%s", g, g == 1 and "" or "s", bonus and " |cff33ff33(bonus week)|r" or "")
 end

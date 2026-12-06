@@ -308,7 +308,7 @@ local function stats(parent)
         local bonus = RT.weekBG(0) == bg
         local w = RT.rates(bg, bonus)
         local per = w and (w + RT.turnin(bg).perWin)
-        local g = per and per > 0 and math.ceil((RT.EXALTED - s) / per)
+        local g = per and per > 0 and math.ceil(RT.toEarn(bg, s) / per)
         if g then big, bigSub = tostring(g), "wins to exalted" .. (bonus and " (bonus week)" or "") end
       end
       r.big:SetText(big); r.bigSub:SetText(bigSub)
