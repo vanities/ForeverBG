@@ -237,18 +237,21 @@ test("rez waves: a base changing hands forgets its cycle; leaving clears all", f
   M.world.instance = { "Orgrimmar", "none", 0, "", 0, 0, false, 1 }; M.fire("PLAYER_ENTERING_WORLD")
   eq(next(ns.Rez.waves), nil); eq(ns.Bars.get("wave:Farm"), nil)
 end)
-test("rez waves in Warsong Gulch: our death gives both graveyards (theirs estimated), not in Arathi Basin", function()
+test("rez waves in Warsong Gulch: one shared bar for both sides, not in Arathi Basin", function()
   local ns = M.boot()
   M.world.instance = { "Warsong Gulch", "pvp", 0, "", 20, 0, false, 489 }; M.world.map = 1460
   M.fire("PLAYER_ENTERING_WORLD"); ok(ns.current, "in Warsong Gulch")
   M.world.dead, M.world.healer = true, 12
   M.fire("AREA_SPIRIT_HEALER_IN_RANGE")
+  eq(ns.Bars.get("wave:both sides"), nil, "while you wait, the Resurrection bar already says it")
   M.world.dead, M.world.healer = false, 0; M.advance(0.5)
-  local ours, theirs = ns.Bars.get("wave:Horde graveyard"), ns.Bars.get("wave:Alliance graveyard")
-  ok(ours and theirs, "both graveyards have a bar")
-  eq(ours.label, "Our rez: Horde graveyard"); eq(theirs.label, "Enemy rez: Alliance graveyard (est.)")
-  ok(math.abs(ns.Bars.remaining("wave:Alliance graveyard") - ns.Bars.remaining("wave:Horde graveyard")) < 0.2, "same timer")
-  M.advance(40); ok(ns.Bars.get("wave:Alliance graveyard"), "keeps looping")
+  local bar = ns.Bars.get("wave:both sides")
+  ok(bar, "one bar after you rez"); eq(bar.label, "Rez: both sides")
+  eq(ns.Bars.get("wave:Alliance graveyard"), nil, "no second bar for the enemy graveyard")
+  eq(ns.Bars.get("wave:Horde graveyard"), nil, "no per-graveyard bar")
+  local w = 0; for _ in pairs(ns.Rez.waves) do w = w + 1 end
+  eq(w, 1, "one wave tracked")
+  M.advance(40); ok(ns.Bars.get("wave:both sides"), "keeps looping")
   -- Arathi Basin keeps separate cycles per graveyard: no mirroring there
   ns = M.boot(); M.ab(0, 0, 1, 1); M.fire("PLAYER_ENTERING_WORLD")
   M.world.dead, M.world.healer = true, 12; M.fire("AREA_SPIRIT_HEALER_IN_RANGE")

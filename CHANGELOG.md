@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.2.4
+- Warsong Gulch: one rez bar instead of two. Both graveyards rez on the same timer, so it's "Rez: both sides".
+
 ## v1.2.3
 - Warsong Gulch: after your first death the enemy graveyard gets a rez timer too ("Enemy rez: Alliance graveyard (est.)"),
   on the same shared battleground timer as yours.
