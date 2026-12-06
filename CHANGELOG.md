@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.2.9
 - Wins left now take off the rep the marks you hold will give when turned in (Stats, panel, minimap, /fbg rep).
 - Settings window redesigned: sidebar with icons, page header with the bonus week, settings grouped in cards,
   sliders with a gold fill. Stats: one card per battleground with its icon, a standing-colored bar and the wins
