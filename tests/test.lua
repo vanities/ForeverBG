@@ -541,6 +541,16 @@ test("calculator tab: your numbers by default, edits stick, results follow", fun
   eq(ns.RepTrack.calcInputs("Warsong Gulch").auto.wrPct, false)
   eq(ns.RepTrack.calcFor("Warsong Gulch").days, 1)
   eq(c.boxes.left:GetText(), "1000"); box:SetText("abc"); box.scripts.OnEnterPressed(box); eq(ns.db.calc["Warsong Gulch"].wrPct, 100, "junk ignored")
+  -- marks you hold count, and the rep is split into games / turn-ins / marks
+  M.world.items = { [20558] = 6 }
+  local i2 = ns.RepTrack.calcInputs("Warsong Gulch"); eq(i2.marks, 6); eq(i2.perMark, 100 / 3); eq(i2.left, 1000, "rep to exalted is the real number")
+  local r2 = ns.RepTrack.calcFor("Warsong Gulch")
+  eq(math.floor(r2.fromMarks + 0.5), 200)
+  ok(r2.fromGames > 0 and r2.fromTurnins > 0, "games and turn-ins both count")
+  ok(math.abs(r2.fromGames + r2.fromTurnins + r2.fromMarks - 1000) < 170, "adds up to what was left")
+  c.refresh(); ok(c.res[9]:GetText():find("6 marks you hold"), c.res[9]:GetText())
+  M.world.items = { [20558] = 40 }; c.refresh(); ok(c.big:GetText():find("Turn in your marks"), c.big:GetText())
+  M.world.items = nil
   -- "Use my numbers" clears edits; next battleground
   ns.db.calc = nil; c.refresh(); eq(ns.RepTrack.calcInputs("Warsong Gulch").wrPct, 50)
   M.world.rep = nil

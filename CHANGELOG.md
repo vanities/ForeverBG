@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- Calculator: "Marks you hold" is its own (editable) row, "Rep to exalted" is your real number, and the result
+  shows where the rep comes from: games, turn-ins and the marks you hold.
+
 ## v1.2.9
 - Wins left now take off the rep the marks you hold will give when turned in (Stats, panel, minimap, /fbg rep).
 - Settings window redesigned: sidebar with icons, page header with the bonus week, settings grouped in cards,

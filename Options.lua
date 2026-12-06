@@ -376,6 +376,7 @@ local function calc(parent)
   row("Rep per loss", { "lossB", "lossN" })
   line(L, y - 2); y = y - 12
   row("Rep to exalted", { "left" })
+  row("Marks you hold", { "marks" })
   row("Win rate %", { "wrPct" })
   row("Games a day", { "perDay" })
   line(L, y - 2); y = y - 12
@@ -403,7 +404,7 @@ local function calc(parent)
   local when = muted(R:CreateFontString(nil, "OVERLAY", "GameFontHighlight")); when:SetPoint("TOPLEFT", 14, -66)
   line(R, -88)
   local res = {}
-  for k = 1, 7 do
+  for k = 1, 9 do
     local fs = R:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     fs:SetPoint("TOPLEFT", 14, -100 - (k - 1) * 22)
     if fs.SetWidth then fs:SetWidth(CARD_W - 28); fs:SetJustifyH("LEFT") end
@@ -431,10 +432,11 @@ local function calc(parent)
     end
     if weekly.SetText then weekly:SetText(i.weekly and "once a week" or "every time") end
     local how = select(5, RT.rates(holder.bg, RT.weekBG(0) == holder.bg))
-    src:SetText("Grey = your numbers (" .. (how or "none yet") .. "), gold = your edits. Marks you hold: +" .. num(i.marksRep) .. " rep, already counted.")
+    src:SetText("Grey = your numbers (" .. (how or "none yet") .. "), gold = your edits. A mark is worth +" .. (math.floor(i.perMark * 10 + 0.5) / 10) .. " rep.")
     local nextB = RT.nextBonus(holder.bg)
     for k = 1, #res do res[k]:SetText("") end
     if i.left <= 0 then big:SetText("|cff33ccffDone|r"); when:SetText("already exalted"); return end
+    if i.left - i.marksRep <= 0 then big:SetText("|cff33ff33Turn in your marks|r"); when:SetText(string.format("%d marks = +%s rep: enough", i.marks, num(i.marksRep))); return end
     if r.reached then
       big:SetText(string.format("|cff33ff33%d day%s|r", r.days, r.days == 1 and "" or "s"))
       when:SetText(date and date("%A, %B %d", (time and time() or 0) + r.days * 86400) or "")
@@ -447,6 +449,8 @@ local function calc(parent)
     res[4]:SetText("If you won every game:")
     res[5]:SetText(string.format("   |cffffd100%s|r wins in bonus weeks", r.allWinsBonus and num(r.allWinsBonus) or "?"))
     res[6]:SetText(string.format("   |cffffd100%s|r wins in normal weeks", r.allWinsNormal and num(r.allWinsNormal) or "?"))
+    res[8]:SetText(string.format("Rep from |cffffd100+%s|r games, |cffffd100+%s|r turn-ins", num(r.fromGames), num(r.fromTurnins)))
+    res[9]:SetText(string.format("   and |cffffd100+%s|r from the %d marks you hold", num(r.fromMarks), i.marks))
     res[7]:SetText(i.weekly and string.format("|cff9e998fTurn-in: +%d once a week after %d wins|r", i.turnRep, i.every)
                    or string.format("|cff9e998fTurn-in: +%d every %d wins (+%s a win)|r", i.turnRep, i.every, num(i.every > 0 and i.turnRep / i.every or 0)))
   end

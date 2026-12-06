@@ -230,13 +230,14 @@ function R.toEarn(bg, s) return math.max(0, R.EXALTED - s - R.marksRep(bg)) end
 -- p = { left, winB, winN, lossB, lossN, wr (0-1), perDay, every, turnRep, weekly, bonusAt = fn(t) -> bool, t0, maxDays }
 -- -> { games, wins, days, reached (bool), onlyBonusGames, allWinsBonus, allWinsNormal }
 function R.calc(p)
-  local left = p.left
-  local out = { games = 0, wins = 0, days = 0 }
+  local fromMarks = math.max(0, (p.marks or 0) * (p.perMark or 0))
+  local left = p.left - fromMarks
+  local out = { games = 0, wins = 0, days = 0, fromMarks = math.min(fromMarks, math.max(0, p.left)), fromGames = 0, fromTurnins = 0 }
   local turnPerWin = (not p.weekly and p.every > 0) and p.turnRep / p.every or 0
-  local function g(rep) return rep > 0 and math.ceil(p.left / rep) or nil end
+  local function g(rep) return rep > 0 and math.ceil(math.max(0, left) / rep) or nil end
   out.allWinsBonus, out.allWinsNormal = g(p.winB + turnPerWin), g(p.winN + turnPerWin)
   local perGameB = p.wr * (p.winB + turnPerWin) + (1 - p.wr) * p.lossB
-  out.onlyBonusGames = perGameB > 0 and math.ceil(left / perGameB) or nil
+  out.onlyBonusGames = perGameB > 0 and math.ceil(math.max(0, left) / perGameB) or nil
   if left <= 0 then out.reached = true; return out end
   if p.perDay <= 0 then return out end
   local weekWins, weekStart = 0, nil
@@ -246,12 +247,14 @@ function R.calc(p)
     local ws = p.weekOf and p.weekOf(t) or math.floor(d / 7)
     if ws ~= weekStart then weekStart, weekWins = ws, 0 end
     for _ = 1, p.perDay do
-      local win, rep = p.wr, 0
-      rep = win * ((bonus and p.winB or p.winN) + turnPerWin) + (1 - win) * (bonus and p.lossB or p.lossN)
+      local win = p.wr
+      local game = win * (bonus and p.winB or p.winN) + (1 - win) * (bonus and p.lossB or p.lossN)
+      local turn = win * turnPerWin
       out.games, out.wins = out.games + 1, out.wins + win
       weekWins = weekWins + win
-      if p.weekly and p.every > 0 and weekWins >= p.every and weekWins - win < p.every then rep = rep + p.turnRep end
-      left = left - rep
+      if p.weekly and p.every > 0 and weekWins >= p.every and weekWins - win < p.every then turn = turn + p.turnRep end
+      out.fromGames, out.fromTurnins = out.fromGames + game, out.fromTurnins + turn
+      left = left - game - turn
       if left <= 0 then
         out.days, out.reached = d + 1, true
         out.wins = math.ceil(out.wins)
@@ -265,27 +268,31 @@ function R.calc(p)
 end
 
 -- the Calculator tab's inputs for bg: your own numbers (or the assumptions), with the tab's edits on top
-R.CALC_FIELDS = { "left", "winB", "winN", "lossB", "lossN", "wrPct", "perDay", "every", "turnRep" }
+R.CALC_FIELDS = { "left", "marks", "winB", "winN", "lossB", "lossN", "wrPct", "perDay", "every", "turnRep" }
 function R.calcInputs(bg)
   local c = ns.db.calc and ns.db.calc[bg] or {}
   local s = R.standing(R.faction(bg))
   local st = stats(bg)
-  local marksRep = R.marksRep(bg)
   local wb, lb = R.rates(bg, true)
   local wn, ln = R.rates(bg, false)
-  local W, L = st.wins or 0, st.losses or 0
+  local W = math.max(st.wins or 0, #st.win + #st.bwin)
+  local L = math.max(st.losses or 0, #st.loss + #st.bloss)
   local t = R.turnin(bg)
   local d = {
-    left = s and R.toEarn(bg, s) or R.EXALTED - 21000,
+    left = s and math.max(0, R.EXALTED - s) or R.EXALTED - 21000,
+    marks = R.marks(bg),
     winB = wb or 0, winN = wn or 0, lossB = lb or 0, lossN = ln or 0,
     wrPct = (W + L > 0) and math.floor(W / (W + L) * 100 + 0.5) or 50,
     perDay = 10, every = t.every, turnRep = t.rep,
   }
-  local out = { weekly = t.weekly, marksRep = marksRep, auto = {} }
+  local out = { weekly = t.weekly, auto = {} }
   for _, k in ipairs(R.CALC_FIELDS) do
     out[k] = c[k] or d[k]
     out.auto[k] = c[k] == nil
   end
+  -- a mark is worth what you measured at a turn-in, else the turn-in's rep / its wins
+  out.perMark = st.perMark or (out.every > 0 and out.turnRep / out.every) or 0
+  out.marksRep = out.marks * out.perMark
   return out
 end
 
@@ -294,7 +301,8 @@ function R.calcFor(bg)
   local ws0 = R.weekStart()
   local function weekOf(t) return math.floor((t - ws0) / R.WEEK) end
   local r = R.calc({
-    left = i.left, winB = i.winB, winN = i.winN, lossB = i.lossB, lossN = i.lossN, wr = math.max(0, math.min(100, i.wrPct)) / 100,
+    left = i.left, marks = i.marks, perMark = i.perMark,
+    winB = i.winB, winN = i.winN, lossB = i.lossB, lossN = i.lossN, wr = math.max(0, math.min(100, i.wrPct)) / 100,
     perDay = math.floor(i.perDay), every = i.every, turnRep = i.turnRep, weekly = i.weekly,
     t0 = now(), weekOf = weekOf, bonusAt = function(t) return R.weekBG(weekOf(t)) == bg end,
   })
