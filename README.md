@@ -11,6 +11,7 @@ Instead of just a final-score guess, Forever BG tells you what to *do*:
 - **Warsong Gulch**: the score, and "your next cap wins" / "their next cap wins - stop it".
 - **Alterac Valley**: how many buffs each general gets at 20:00 and how many bunkers or towers are left to burn.
 - **Darkspear Islands**: learns each side's tick rate and projects the finish.
+- **Match clock** in the panel's corner: how long the game has run, in every battleground.
 
 Timer bars:
 - queue wait and time left to enter

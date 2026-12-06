@@ -48,7 +48,9 @@ ns.on("UPDATE_BATTLEFIELD_STATUS", function() T.queueUpdate() end)
 
 -- ---------------------------------------------------------------- battle begins
 ns.on("START_TIMER", function(_, kind, secs, total)
-  if kind ~= 0 or not ns.db.start then return end   -- 0 = PvP start
+  if kind ~= 0 then return end   -- 0 = PvP start
+  if type(secs) == "number" and secs > 0 and ns.current then ns.startsAt = GetTime() + secs end   -- the match clock's fallback
+  if not ns.db.start then return end
   if not secs or secs <= 0 then B.stop("start"); return end
   local cur = B.remaining("start")
   if not cur or math.abs(cur - secs) > 1 then B.start("start", "Battle begins", secs, 618859, "other", { max = total, zone = true }) end

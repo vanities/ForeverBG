@@ -19,7 +19,7 @@ ns.DEFAULTS = {
   queue = true, start = true, caps = true, rez = true, capWarn = true, rezWaves = true, bodyRez = true, flag = true, avbuff = true, estimate = true,
   queueSoundMaster = true,
   -- win math panel
-  panel = true, panelLocked = false, panelScale = 1,
+  panel = true, panelLocked = false, panelScale = 1, clock = true,
   -- alerts
   alerts = true, sounds = true,
 }
@@ -87,11 +87,22 @@ function ns.registerZone(ids, mod)
   for _, id in ipairs(ids) do ns.zones[id] = mod end
 end
 
+-- how long the match has run (secs): the game's own clock, else since the "battle begins" countdown ended
+function ns.matchClock()
+  if C_PvP and C_PvP.GetActiveMatchDuration then
+    local ok, d = pcall(C_PvP.GetActiveMatchDuration)
+    d = ok and ns.safe(d)
+    if type(d) == "number" and d > 0 then return d end
+  end
+  if ns.startsAt and GetTime() >= ns.startsAt then return GetTime() - ns.startsAt end
+end
+
 ns.current = nil
 local function leave()
   if ns.current then
     local m = ns.current
     ns.current = nil
+    ns.startsAt = nil
     if m.exit then pcall(m.exit, m) end
     if ns.Rez then ns.Rez.reset() end
     if ns.Bars then ns.Bars.stopWhere(function(b) return b.zone end) end

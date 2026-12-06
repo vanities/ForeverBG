@@ -23,7 +23,22 @@ for i = 1, 3 do
   if i == 1 then fs:SetPoint("TOP", 0, -4) else fs:SetPoint("TOP", f.lines[i - 1], "BOTTOM", 0, -2) end
   f.lines[i] = fs
 end
+f.clock = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+f.clock:SetPoint("TOPRIGHT", -6, -5); f.clock:SetTextColor(0.62, 0.6, 0.56)
 f:Hide()
+
+-- how long the match has run, top right of the panel (Blizzard's own timer is hidden on this client)
+function P.clockText()
+  local t = ns.db and ns.db.clock and ns.matchClock and ns.matchClock()
+  return t and ns.mmss(t) or ""
+end
+local acc = 0
+f:SetScript("OnUpdate", function(_, e)
+  acc = acc + e
+  if acc < 1 then return end
+  acc = 0
+  f.clock:SetText(P.clockText())
+end)
 
 function P.applySettings()
   local d = ns.db
@@ -40,6 +55,7 @@ end
 function P.set(l1, l2, l3)
   if not ns.db.panel or not l1 or not (ns.current or P.testing) then f:Hide(); return end
   f.lines[1]:SetText(l1); f.lines[2]:SetText(l2 or ""); f.lines[3]:SetText(l3 or "")
+  f.clock:SetText(P.clockText())
   local n = l3 and l3 ~= "" and 3 or (l2 and l2 ~= "" and 2 or 1)
   f:SetHeight(10 + n * 15)
   P.fit()
@@ -53,7 +69,8 @@ function P.fit()
     local sw = f.lines[i].GetStringWidth and f.lines[i]:GetStringWidth()
     if type(sw) == "number" and sw > w then w = sw end
   end
-  f:SetWidth(math.max(P.MIN_W, math.ceil(w) + P.PAD))
+  local room = (f.clock:GetText() or "") ~= "" and 70 or 0   -- keep the centered lines clear of the corner clock
+  f:SetWidth(math.max(P.MIN_W, math.ceil(w) + P.PAD + room))
 end
 function P.hide() f:Hide(); P.lastWinner = nil end
 function P.text(i) return f.lines[i]:GetText() end

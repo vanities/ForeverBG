@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- Match clock in the panel's top-right corner: how long the game has run, in every battleground (replaces the
+  "game time" line in Warsong Gulch and Alterac Valley). Uses the game's own match timer, else counts from the
+  battle start. Toggle: "Match clock" in /fbg.
+
 ## v1.2.4
 - Warsong Gulch: one rez bar instead of two. Both graveyards rez on the same timer, so it's "Rez: both sides".
 

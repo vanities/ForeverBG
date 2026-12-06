@@ -46,6 +46,7 @@ O.LAYOUT = {
   { "head", "Win math panel" },
   { "check", "panel", "Show the panel (\"hold 3 bases to win\")" },
   { "check", "panelLocked", "Lock the panel" },
+  { "check", "clock", "Match clock (how long the game has run)" },
   { "slider", "panelScale", "Panel scale", 0.5, 2, 0.05 },
   { "head", "Alerts" },
   { "check", "alerts", "Raid-warning text when the game flips / next cap wins" },

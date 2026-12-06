@@ -153,10 +153,8 @@ function WSG:exit() P.hide() end
 function WSG:update()
   pcall(WSG.flagProbe)
   local our, their, max = WSG.read()
-  local mt = matchTime()
-  local clock = mt and (GREY .. "game time " .. ns.mmss(mt) .. "|r") or nil
   if not our then
-    P.set(GREY .. "Warsong Gulch|r", "score not readable yet", clock)
+    P.set(GREY .. "Warsong Gulch|r", "score not readable yet")
     return
   end
   -- a capture: the flag comes back after 12 s
@@ -173,7 +171,7 @@ function WSG:update()
     elseif status == "their next cap wins - stop it" then ns.alert("Their next cap wins - get the flag back!", 1, 0.3, 0.3) end
     self.lastLine = status
   end
-  P.set(l1, status, clock)
+  P.set(l1, status)
 end
 ns.registerZone({ 489, 2106, 726 }, WSG)
 
@@ -220,7 +218,7 @@ function AV:update()
   local mt = matchTime()
   local left = mt and (WM.AV.BUFF_AT - mt) or nil
   local l1, l2, ts = AV.lines(theirDown, ourDown, left)
-  P.set(l1, l2, mt and (GREY .. "game time " .. ns.mmss(mt) .. "|r") or nil)
+  P.set(l1, l2)
   if ns.db.avbuff and left and left > 0 and ts > 0 then
     local label = string.format("Enemy general buffs x%d", ts)
     local bar = B.get("avbuff")
