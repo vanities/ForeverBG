@@ -16,7 +16,7 @@ ns.DEFAULTS = {
     warn = { 1.00, 0.95, 0.20 },   -- a capture's last 10 seconds: still time to retake it
   },
   -- what gets a bar
-  queue = true, start = true, caps = true, rez = true, capWarn = true, rezWaves = true, bodyRez = true, flag = true, avbuff = true, estimate = true,
+  queue = true, start = true, caps = true, rez = true, capWarn = true, rezWaves = true, bodyRez = true, flag = true, flagDrop = true, avbuff = true, estimate = true,
   queueSoundMaster = true,
   -- win math panel
   panel = true, panelLocked = false, panelScale = 1, clock = true, repReport = true,

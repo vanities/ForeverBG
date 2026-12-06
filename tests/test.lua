@@ -133,6 +133,31 @@ test("WSG: score from widgets, next-cap alert, flag respawn bar", function()
   M.advance(12.5)
   eq(ns.Bars.get("flag"), nil, "flag bar should end after 12 s")
 end)
+test("WSG: a dropped flag shows its 10 s return; pick-up or capture cancels it (replays a real game's widgets)", function()
+  local ns = M.boot()
+  M.world.instance = { "Warsong Gulch", "pvp", 0, "", 20, 0, false, 489 }; M.world.map = 1460
+  local function w(a, as, h, hs) M.world.widgets = { [1891] = { text = a .. "/3", state = as }, [1892] = { text = h .. "/3", state = hs } } end
+  w(0, 1, 1, 1); M.fire("PLAYER_ENTERING_WORLD"); M.advance(1.1)
+  w(0, 1, 1, 2); M.advance(1.1)                    -- Horde (us) picks up their flag
+  eq(ns.Bars.get("drop:horde"), nil)
+  w(0, 1, 1, 1); M.advance(1.1)                    -- our carrier drops it: same score
+  local b = ns.Bars.get("drop:horde"); ok(b, "drop bar"); eq(b.label, "Their flag returns"); eq(b.colorID, "alliance")
+  ok(math.abs(ns.Bars.remaining("drop:horde") - 10) < 1.2, tostring(ns.Bars.remaining("drop:horde")))
+  w(0, 1, 1, 2); M.advance(1.1); eq(ns.Bars.get("drop:horde"), nil, "picked up again")
+  w(0, 2, 1, 2); M.advance(1.1)                    -- they take ours
+  w(0, 1, 1, 2); M.advance(1.1)
+  b = ns.Bars.get("drop:alliance"); ok(b and b.label == "Our flag returns" and b.colorID == "horde", "our flag on the ground")
+  M.advance(10); eq(ns.Bars.get("drop:alliance"), nil, "returned after 10 s")
+  w(0, 1, 2, 2); M.advance(1.1); w(0, 1, 2, 1); M.advance(1.1)   -- a capture as the game shows it: score first, then state
+  eq(ns.Bars.get("drop:horde"), nil, "a capture is not a drop")
+  w(0, 1, 2, 2); M.advance(5); w(0, 1, 2, 1); M.advance(1.1)
+  ok(ns.Bars.get("drop:horde"), "a drop well after the last capture is a drop"); M.advance(11)
+  w(0, 1, 2, 2); M.advance(1.1); w(0, 1, 2, 1); M.advance(0.5); w(0, 1, 3, 1); M.advance(1.1)  -- state first, score after
+  eq(ns.Bars.get("drop:horde"), nil, "score arriving late cancels it")
+  ns.db.flagDrop = false; w(0, 1, 2, 2); M.advance(1.1); w(0, 1, 2, 1); M.advance(1.1)
+  eq(ns.Bars.get("drop:horde"), nil, "off in settings")
+  M.world.widgets = {}
+end)
 test("AV: general buff counts from destroyed towers", function()
   local ns = M.boot()
   M.world.instance = { "Alterac Valley", "pvp", 0, "", 40, 0, false, 30 }
@@ -180,7 +205,8 @@ test("games to exalted: rep per win / loss measured per game, marks learned from
   -- leaving early isn't a game
   M.world.instance = WSG; M.fire("PLAYER_ENTERING_WORLD"); M.world.rep[889] = M.world.rep[889] + 50
   M.world.instance = OUT; M.fire("PLAYER_ENTERING_WORLD")
-  eq(#ns.db.rep["Warsong Gulch"].win + #ns.db.rep["Warsong Gulch"].loss, 4, "a game you left early is not counted")
+  local st = ns.db.rep["Warsong Gulch"]
+  eq(#st.bwin + #st.bloss, 4, "a game you left early is not counted"); eq(#st.win + #st.loss, 0, "all bonus-week games")
   -- marks: 6 in bags, turn in 3 -> +150 rep -> 50 a mark
   M.world.items = { [20558] = 6 }; M.fire("BAG_UPDATE_DELAYED")
   ok(ns.RepTrack.line("Warsong Gulch"):find("6 marks %(turn some in"), ns.RepTrack.line("Warsong Gulch"))
@@ -408,13 +434,54 @@ test("settings window builds; checkbox and slider write settings", function()
   f.tabs[4].scripts.OnClick(f.tabs[4]); ok(f.pages[4].shown and not f.pages[1].shown); eq(ns.db.optionsTab, 4)
   f:Hide(); f.current = nil; f:Show(); ok(f.pages[4].shown, "reopens on the last tab")
 end)
+test("bonus week: WSG, Darkspear Islands, Arathi Basin rotation at the weekly reset", function()
+  local ns = M.boot()
+  local RT = ns.RepTrack
+  local t0 = RT.ANCHOR + 5 * 86400                          -- Sunday of a Warsong Gulch week
+  local saved = time; time = function() return t0 end
+  eq(RT.weekBG(0), "Warsong Gulch"); eq(RT.weekBG(1), "Darkspear Islands"); eq(RT.weekBG(2), "Arathi Basin"); eq(RT.weekBG(3), "Warsong Gulch")
+  eq(select(2, RT.weekBG(1)), RT.ANCHOR + RT.WEEK, "next week starts at the reset")
+  C_DateAndTime = { GetSecondsUntilWeeklyReset = function() return 2 * 86400 end }   -- the client's own reset clock wins
+  eq(RT.weekBG(0), "Warsong Gulch"); eq(select(2, RT.weekBG(0)), t0 + 2 * 86400 - RT.WEEK)
+  t0 = RT.ANCHOR + RT.WEEK + 3600; C_DateAndTime = nil
+  eq(RT.weekBG(0), "Darkspear Islands", "Tuesday after the reset")
+  eq(RT.nextBonus("Arathi Basin"), 1); eq(RT.nextBonus("Alterac Valley"), nil, "no AV week")
+  time = saved
+end)
+test("rep: bonus-week games kept apart; old WSG data moves to bonus; Darkspear Islands faction learned", function()
+  local ns = M.boot({ rep = { ["Warsong Gulch"] = { win = { 135 }, loss = { 0 } } } })
+  local RT = ns.RepTrack
+  local st = RT.stats("Warsong Gulch")
+  eq(st.bwin[1], 135); eq(#st.win, 0, "v1.2.5 games were in a WSG week: bonus")
+  local saved = time; local t0 = RT.ANCHOR + RT.WEEK + 3600; time = function() return t0 end   -- a Darkspear Islands week
+  M.world.rep = { [889] = 30000, [999] = 5000, [123] = 100 }; M.world.map = 1460
+  local OUT = { "Orgrimmar", "none", 0, "", 0, 0, false, 1 }
+  -- normal-week WSG game: estimate borrows nothing once it has its own numbers
+  M.world.instance = { "Warsong Gulch", "pvp", 0, "", 20, 0, false, 489 }; M.fire("PLAYER_ENTERING_WORLD")
+  M.world.rep[889] = 30090; M.world.winner = 0; M.advance(2.1); M.world.winner = nil
+  M.world.instance = OUT; M.fire("PLAYER_ENTERING_WORLD")
+  eq(st.win[1], 90, "normal week"); eq(#st.bwin, 1)
+  -- Darkspear Islands: no known faction; the one that went up the most is it
+  M.world.instance = { "Darkspear Islands", "pvp", 0, "", 20, 0, false, 2997 }
+  local di = ns.zones[2997]; ok(di, "Darkspear Islands zone")
+  if di then
+    M.fire("PLAYER_ENTERING_WORLD")
+    M.world.rep[999] = 5300; M.world.rep[123] = 110; M.world.winner = 1; M.advance(2.1); M.world.winner = nil
+    M.world.instance = OUT; M.fire("PLAYER_ENTERING_WORLD")
+    eq(ns.db.repFaction["Darkspear Islands"], 999)
+    eq(RT.stats("Darkspear Islands").bloss[1], 300, "a loss, in its bonus week")
+    ok(RT.line("Darkspear Islands"):find("F999: 36700 to exalted"), RT.line("Darkspear Islands"))
+  end
+  ok(ns.db.standing and ns.db.standing[UnitName("player")], "standing saved")
+  time = saved; M.world.rep = nil
+end)
 test("stats tab: record, rep bar, games left, marks", function()
   local ns = M.boot()
   M.world.rep = { [889] = 32800 }; M.world.items = { [20558] = 4 }
-  ns.db.rep = { ["Warsong Gulch"] = { win = { 1000, 1000 }, loss = { 400, 400 }, wins = 7, losses = 3, perMark = 50 } }
+  ns.db.rep = { ["Warsong Gulch"] = { v = 2, bwin = { 1000, 1000 }, bloss = { 400, 400 }, wins = 7, losses = 3, perMark = 50 } }
   local d = ns.RepTrack.summary("Warsong Gulch")
   ok(d.record:find("7 won") and d.record:find("3 lost") and d.record:find("70%%"), d.record)
-  ok(d.record:find("%+1000 win, %+400 loss"), d.record)
+  ok(d.record:find("%(bonus week%): %+1000 win, %+400 loss"), d.record)
   ok(d.left:find("9200 rep  =  10 wins or 23 losses") and d.left:find("~14 games"), d.left)
   eq(d.marks, "Marks: 4  (worth +200 rep)")
   local a = ns.RepTrack.summary("Arathi Basin"); eq(a.marks, "Marks: none"); ok(a.record:find("no finished games"))

@@ -69,7 +69,7 @@ function GetCorpseRecoveryDelay() return M.world.corpse or 0 end
 C_UIWidgetManager = {
   GetDoubleStatusBarWidgetVisualizationInfo = function(id) local w = M.world.widgets[id]; return w and w.double end,
   GetDoubleStateIconRowVisualizationInfo = function(id) local w = M.world.widgets[id]; return w and w.icons end,
-  GetIconAndTextWidgetVisualizationInfo = function(id) local w = M.world.widgets[id]; return w and w.text and { text = w.text, state = 1 } end,
+  GetIconAndTextWidgetVisualizationInfo = function(id) local w = M.world.widgets[id]; return w and w.text and { text = w.text, state = w.state or 1 } end,
   GetTopCenterWidgetSetID = function() return 1 end,
   GetAllWidgetsBySetID = function()
     local out = {}
@@ -91,7 +91,14 @@ C_AreaPoiInfo = {
 C_Minimap = { GetPOITextureCoords = function() return 0, 0.1, 0, 0.1 end }
 C_PvP = { GetActiveMatchDuration = function() return M.world.matchTime end,
   GetBattlefieldFlagPosition = function(i) local f = (M.world.flags or {})[i]; if f then return f[1], f[2], f[3] end; return nil, nil, 0 end }
-C_Reputation = { GetFactionDataByID = function(id) local r = (M.world.rep or {})[id]; if r then return { name = "F" .. id, currentStanding = r, reaction = r >= 42000 and 8 or 7 } end end }
+C_Reputation = {
+  GetFactionDataByID = function(id) local r = (M.world.rep or {})[id]; if r then return { factionID = id, name = "F" .. id, currentStanding = r, reaction = r >= 42000 and 8 or 7, currentReactionThreshold = 21000, nextReactionThreshold = 42000 } end end,
+  GetNumFactions = function() local n = 0; for _ in pairs(M.world.rep or {}) do n = n + 1 end; return n end,
+  GetFactionDataByIndex = function(i)
+    local ids = {}; for id in pairs(M.world.rep or {}) do ids[#ids + 1] = id end; table.sort(ids)
+    return ids[i] and C_Reputation.GetFactionDataByID(ids[i])
+  end,
+}
 function GetBattlefieldWinner() return M.world.winner end
 function GetItemCount(id) return (M.world.items or {})[id] or 0 end
 function GetNumBattlefieldFlagPositions() return #(M.world.flags or {}) end
@@ -175,3 +182,4 @@ function M.finish()
   for _, n in ipairs(failures) do io.write("  failed: ", n, "\n") end
   os.exit(fail == 0 and 0 or 1)
 end
+function UnitName() return "Tester" end

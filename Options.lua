@@ -44,6 +44,7 @@ O.LAYOUT = {
   { "check", "caps", "Base, tower and graveyard captures" },
   { "check", "capWarn", "Recolor captures in their last 10 s" },
   { "check", "flag", "Flag respawn (WSG, Darkspear Islands)" },
+  { "check", "flagDrop", "Dropped flag returns (WSG, 10 s)" },
   { "check", "avbuff", "Alterac Valley general buffs at 20:00" },
   { "check", "estimate", "Final score" },
   { "col" },
@@ -190,42 +191,48 @@ end
 
 local function stats(parent)
   local holder = CreateFrame("Frame", nil, parent)
-  holder:SetSize(O.COL_W * 2 + 20, 330)
+  holder:SetSize(O.COL_W * 2 + 20, 380)
+  local FW = O.COL_W * 2 + 30
+  local head = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlight"); head:SetPoint("TOPLEFT", 4, 0)
   local rows = {}
+  local ROW = 86
   for i, bg in ipairs(ns.RepTrack and ns.RepTrack.ORDER or {}) do
     local r = {}
-    local y = -(i - 1) * 108
+    local y = -24 - (i - 1) * ROW
     r.title = holder:CreateFontString(nil, "OVERLAY", "GameFontNormal"); r.title:SetPoint("TOPLEFT", 4, y)
-    r.bar = bar(holder, O.COL_W * 2 - 10); r.bar:SetPoint("TOPLEFT", 4, y - 20)
+    r.week = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); r.week:SetPoint("TOPLEFT", FW - 260 + 4, y - 1)
+    if r.week.SetWidth then r.week:SetWidth(260); r.week:SetJustifyH("RIGHT") end
+    r.bar = bar(holder, FW); r.bar:SetPoint("TOPLEFT", 4, y - 18)
     r.lines = {}
     for k = 1, 3 do
-      local fs = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlight"); fs:SetPoint("TOPLEFT", 4, y - 38 - (k - 1) * 18)
-      if fs.SetWidth then fs:SetWidth(O.COL_W * 2 - 10); fs:SetJustifyH("LEFT") end
+      local fs = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); fs:SetPoint("TOPLEFT", 4, y - 34 - (k - 1) * 15)
+      if fs.SetWidth then fs:SetWidth(FW); fs:SetJustifyH("LEFT"); if fs.SetWordWrap then fs:SetWordWrap(false) end end
       r.lines[k] = fs
     end
     rows[bg] = r
   end
-  local foot = holder:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); foot:SetPoint("TOPLEFT", 4, -3 * 108 - 4)
-  foot:SetText("Rep per game is measured from your own finished games (last 20), rep per mark from your turn-ins.")
-  if foot.SetWidth then foot:SetWidth(O.COL_W * 2 - 10); foot:SetJustifyH("LEFT") end
   holder.refresh = function()
     local RT = ns.RepTrack
     if not RT then return end
+    local b = RT.weekBG(0)
+    local nb, nws = RT.weekBG(1)
+    head:SetText(string.format("Bonus week: |cff33ff33%s|r     Next (%s): %s", b, date and date("%a %b %d", nws) or "", nb))
     for bg, r in pairs(rows) do
       local d = RT.summary(bg)
       r.title:SetText(d.name and (d.name .. "  |cff9e998f" .. bg .. "|r") or bg)
+      r.week:SetText(d.week or "")
       local c = d.exalted and { 0.2, 0.8, 1 } or { 0.2, 0.75, 0.3 }
       if r.bar.SetStatusBarColor then r.bar:SetStatusBarColor(c[1], c[2], c[3]) end
       r.bar:SetValue(d.progress or 0)
-      r.bar.text:SetText(d.barText or "no reputation yet")
+      r.bar.text:SetText(d.barText or "")
       r.lines[1]:SetText(d.record); r.lines[2]:SetText(d.left); r.lines[3]:SetText(d.marks)
     end
   end
-  return holder, 340
+  return holder, 390
 end
 
 -- ------------------------------------------------------------------ window
-local W, H, TOP = 620, 480, -66
+local W, H, TOP = 620, 500, -66
 function O.build()
   if O.frame then return O.frame end
   local f

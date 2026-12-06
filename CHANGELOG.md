@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Warsong Gulch: a dropped flag gets a 10 s "Our flag returns" / "Their flag returns" bar; it goes away when the
+  flag is picked up. (Battleground chat is hidden from addons here, so it reads the score widgets instead.)
+- Bonus week: the battleground of the week (Warsong Gulch, Darkspear Islands, Arathi Basin, moving on at the
+  Tuesday reset) is shown on the Stats tab and in `/fbg rep`. Rep per game is kept apart for bonus and normal weeks.
+- Darkspear Islands rep: its faction is found from your first finished game there.
 - Settings window redone with tabs: Bars, Timers, Panel, Stats. Labels fit their column now.
 - Stats tab: your record per battleground, rep bar, rep per win / loss, games left to exalted, marks and what
   they're worth.

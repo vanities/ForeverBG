@@ -94,7 +94,7 @@ end
 ns.registerZone({ 529, 2107, 1681, 2177 }, AB)
 
 -- ================================================================= Warsong Gulch
-local WSG = { caps = false, name = "Warsong Gulch", RESPAWN = 12, rezSync = true }   -- rezSync: see Rez.mirror
+local WSG = { caps = false, name = "Warsong Gulch", RESPAWN = 12, RETURN = 10, rezSync = true }   -- rezSync: one rez timer
 G.WSG = WSG
 
 -- caps for each side. Tries a two-sided bar first, then the "x/3" texts (Alliance first, then Horde).
@@ -144,14 +144,52 @@ function WSG.flagProbe()
   while #log > WSG.LOG_MAX do table.remove(log, 1) end
 end
 
+-- each side's "x/3" widget: score and state (2 = that side is carrying the other side's flag). Alliance first.
+function WSG.flags()
+  local out = {}
+  for _, w in ipairs(ns.readWidgets()) do
+    local a, b = WM.parseScore(w.text)
+    if a and b and b <= 5 then out[#out + 1] = { score = a, state = ns.safe(w.state) } end
+  end
+  if #out >= 2 then return { alliance = out[1], horde = out[2] } end
+end
+
+-- A dropped flag goes back to its base after 10 s unless someone picks it up. The carrier's widget stops showing
+-- "carrying" without the score moving (a capture moves the score) - that's the drop.
+function WSG:dropCheck()
+  local fl = WSG.flags()
+  if not fl then return end
+  local mine = isAlliance() and "alliance" or "horde"
+  self.fprev = self.fprev or {}
+  for carrier, cur in pairs(fl) do
+    local key = "drop:" .. carrier
+    local prev = self.fprev[carrier]
+    local scored = prev and prev.scoredAt
+    if prev and cur.score > prev.score then scored = now() end
+    if prev then
+      -- the score usually moves a moment before the carrier's state does: a cap, not a drop
+      local justCapped = scored and now() - scored < 3
+      if prev.state == 2 and cur.state ~= 2 and cur.score == prev.score and not justCapped and ns.db.flagDrop then
+        local ours = carrier ~= mine          -- they were carrying OUR flag
+        local owner = ours and mine or (mine == "horde" and "alliance" or "horde")
+        B.start(key, ours and "Our flag returns" or "Their flag returns", WSG.RETURN, 136441, owner, { zone = true })
+      elseif cur.state == 2 or cur.score > prev.score then
+        B.stop(key)                            -- picked up again, or it was a capture after all
+      end
+    end
+    self.fprev[carrier] = { score = cur.score, state = cur.state, scoredAt = scored }
+  end
+end
+
 function WSG:enter()
-  self.prev = nil; self.lastLine = nil; WSG.lastProbe = nil
+  self.prev = nil; self.lastLine = nil; self.fprev = nil; WSG.lastProbe = nil
   if ns.db then ns.db.flagLog = ns.db.flagLog or {}; local l = ns.db.flagLog; l[#l + 1] = "--- new game " .. (date and date("%m-%d %H:%M") or "") end
   self:update()
 end
 function WSG:exit() P.hide() end
 function WSG:update()
   pcall(WSG.flagProbe)
+  pcall(self.dropCheck, self)
   local our, their, max = WSG.read()
   if not our then
     P.set(GREY .. "Warsong Gulch|r", "score not readable yet")
