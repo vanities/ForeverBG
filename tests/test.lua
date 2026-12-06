@@ -159,6 +159,37 @@ test("match clock: the game's own timer, else since the battle began; off in set
   M.world.instance = { "", "none", 0, "", 0, 0, false, 0 }; M.fire("PLAYER_ENTERING_WORLD")
   eq(ns.startsAt, nil, "leaving forgets the start")
 end)
+test("games to exalted: rep per win / loss measured per game, marks learned from a turn-in", function()
+  local ns = M.boot()
+  local WSG = { "Warsong Gulch", "pvp", 0, "", 20, 0, false, 489 }
+  local OUT = { "Orgrimmar", "none", 0, "", 0, 0, false, 1 }
+  M.world.rep = { [889] = 30000 }; M.world.map = 1460
+  local function game(gain, winner)
+    M.world.instance = WSG; M.fire("PLAYER_ENTERING_WORLD")
+    M.world.rep[889] = M.world.rep[889] + gain; M.world.winner = winner; M.advance(2.1)
+    M.world.winner = nil; M.world.instance = OUT; M.fire("PLAYER_ENTERING_WORLD")
+  end
+  game(1000, 0)    -- Horde won: a win for us
+  ok(M.printed[#M.printed]:find("Win: %+1000 rep"), M.printed[#M.printed])
+  ok(M.printed[#M.printed]:find("11000 to exalted %- 11 wins"), M.printed[#M.printed])
+  game(400, 1)     -- loss
+  game(1000, 0); game(400, 1)
+  local line = ns.RepTrack.line("Warsong Gulch")
+  ok(line:find("9200 to exalted %- 10 wins or 23 losses"), line)
+  ok(line:find("~14 games at your 50%% win rate"), line)
+  -- leaving early isn't a game
+  M.world.instance = WSG; M.fire("PLAYER_ENTERING_WORLD"); M.world.rep[889] = M.world.rep[889] + 50
+  M.world.instance = OUT; M.fire("PLAYER_ENTERING_WORLD")
+  eq(#ns.db.rep["Warsong Gulch"].win + #ns.db.rep["Warsong Gulch"].loss, 4, "a game you left early is not counted")
+  -- marks: 6 in bags, turn in 3 -> +150 rep -> 50 a mark
+  M.world.items = { [20558] = 6 }; M.fire("BAG_UPDATE_DELAYED")
+  ok(ns.RepTrack.line("Warsong Gulch"):find("6 marks %(turn some in"), ns.RepTrack.line("Warsong Gulch"))
+  M.world.items[20558] = 3; M.world.rep[889] = M.world.rep[889] + 150; M.fire("UPDATE_FACTION")
+  ok(ns.RepTrack.line("Warsong Gulch"):find("3 marks = %+150"), ns.RepTrack.line("Warsong Gulch"))
+  M.world.rep[889] = 42000; ok(ns.RepTrack.line("Warsong Gulch"):find("Exalted"))
+  SlashCmdList.FOREVERBG("rep"); ok(M.printed[#M.printed], "rep report prints")
+  M.world.rep, M.world.items = nil, nil
+end)
 test("Darkspear Islands: learns the rate, flag jump starts respawn bar", function()
   local ns = M.boot()
   M.world.instance = { "Darkspear Islands", "pvp", 0, "", 20, 0, false, 2997 }

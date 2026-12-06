@@ -19,7 +19,7 @@ ns.DEFAULTS = {
   queue = true, start = true, caps = true, rez = true, capWarn = true, rezWaves = true, bodyRez = true, flag = true, avbuff = true, estimate = true,
   queueSoundMaster = true,
   -- win math panel
-  panel = true, panelLocked = false, panelScale = 1, clock = true,
+  panel = true, panelLocked = false, panelScale = 1, clock = true, repReport = true,
   -- alerts
   alerts = true, sounds = true,
 }
@@ -103,6 +103,7 @@ local function leave()
     local m = ns.current
     ns.current = nil
     ns.startsAt = nil
+    if ns.RepTrack then pcall(ns.RepTrack.leave) end
     if m.exit then pcall(m.exit, m) end
     if ns.Rez then ns.Rez.reset() end
     if ns.Bars then ns.Bars.stopWhere(function(b) return b.zone end) end
@@ -121,6 +122,7 @@ function ns.enterCheck()
     ns.current = m
     ns.zoneID = id
     if ns.Bars then ns.Bars.refreshAnchor() end
+    if ns.RepTrack then pcall(ns.RepTrack.enter, m) end
     if m.enter then
       local ok, err = pcall(m.enter, m, id)
       if not ok and ns.db.debug then ns.say("enter failed: " .. tostring(err)) end
@@ -215,12 +217,14 @@ SlashCmdList.FOREVERBG = function(msg)
   elseif msg == "dump" then
     ns.db.dump = { t = time and time() or 0, zone = ns.zoneID, widgets = ns.readWidgets() }
     ns.say("saved " .. #ns.db.dump.widgets .. " widgets (written to SavedVariables on /reload or logout)")
+  elseif msg == "rep" then
+    if ns.RepTrack then ns.RepTrack.report() end
   elseif msg == "reset" then
     ForeverBGDB = nil; ns.initDB()
     if ns.Bars then ns.Bars.applySettings() end
     if ns.Panel then ns.Panel.applySettings() end
     ns.say("settings reset")
   else
-    ns.say("/fbg  options | /fbg lock | unlock | test | reset | dump")
+    ns.say("/fbg  options | /fbg rep (games to exalted) | lock | unlock | test | reset | dump")
   end
 end

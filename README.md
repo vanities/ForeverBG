@@ -12,6 +12,7 @@ Instead of just a final-score guess, Forever BG tells you what to *do*:
 - **Alterac Valley**: how many buffs each general gets at 20:00 and how many bunkers or towers are left to burn.
 - **Darkspear Islands**: learns each side's tick rate and projects the finish.
 - **Match clock** in the panel's corner: how long the game has run, in every battleground.
+- **Games to exalted** (`/fbg rep`, and after every game): wins or losses left for Warsong / Arathi / Alterac rep, at your own win rate, plus what your marks are worth. Rep per game and per mark is measured from your own games, so it fits Forever's numbers.
 
 Timer bars:
 - queue wait and time left to enter
@@ -33,6 +34,7 @@ Shift-click a bar to post its time to /say, Ctrl-click to battleground chat (lik
 | `/fbg` | settings |
 | `/fbg lock` / `unlock` | lock or move the bars and panel |
 | `/fbg test` | show sample bars and panel |
+| `/fbg rep` | games (wins / losses) and marks left to exalted |
 | `/fbg reset` | reset all settings |
 | `/fbg dump` | save the current score widgets (for bug reports) |
 

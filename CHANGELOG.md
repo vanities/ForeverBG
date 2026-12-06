@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Games to exalted: after each game (and `/fbg rep`) - wins or losses left to exalted for each battleground
+  faction, the mix at your win rate, and what the marks in your bags and bank are worth. Measured from your own
+  games and turn-ins, not assumed.
 - Match clock in the panel's top-right corner: how long the game has run, in every battleground (replaces the
   "game time" line in Warsong Gulch and Alterac Valley). Uses the game's own match timer, else counts from the
   battle start. Toggle: "Match clock" in /fbg.

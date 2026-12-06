@@ -15,6 +15,7 @@ WinMath.lua
 Bars.lua
 Timers.lua
 Rez.lua
+Rep.lua
 Panel.lua
 Battlegrounds.lua
 Options.lua
