@@ -475,13 +475,32 @@ test("rep: bonus-week games kept apart; old WSG data moves to bonus; Darkspear I
   ok(ns.db.standing and ns.db.standing[UnitName("player")], "standing saved")
   time = saved; M.world.rep = nil
 end)
+test("rep: bonus and normal weeks both shown; the missing one scaled by the bonus ratio seen elsewhere", function()
+  local ns = M.boot({ rep = {
+    ["Warsong Gulch"] = { v = 2, bwin = { 150 }, win = { 100 } },          -- bonus pays 1.5x here
+    ["Arathi Basin"]  = { v = 2, win = { 200, 200 }, loss = { 80 } },     -- never played in a bonus week
+  } })
+  local RT = ns.RepTrack
+  eq(RT.bonusRatio(), 1.5)
+  local w, l, _, _, how = RT.rates("Arathi Basin", true)
+  eq(w, 300); eq(l, 120); eq(how, "scaled")
+  eq(select(5, RT.rates("Arathi Basin", false)), "measured")
+  M.world.rep = { [510] = 41000, [889] = 41850 }
+  local d = RT.summary("Arathi Basin")         -- the mock clock is in a WSG week: AB is a normal week
+  ok(d.left:find("1000 rep  =  5 wins or 13 losses") and d.left:find("bonus week 4 wins %(est.%)"), d.left)
+  ok(d.rates:find("bonus week %+300 win, %+120 loss est.") and d.rates:find("normal week %+200 win, %+80 loss"), d.rates)
+  local wsg = RT.summary("Warsong Gulch")
+  ok(wsg.left:find("150 rep  =  1 wins now") and wsg.left:find("normal week 2 wins"), wsg.left)
+  ok(RT.line("Warsong Gulch"):find("normal weeks: 2 wins"), RT.line("Warsong Gulch"))
+  M.world.rep = nil
+end)
 test("stats tab: record, rep bar, games left, marks", function()
   local ns = M.boot()
   M.world.rep = { [889] = 32800 }; M.world.items = { [20558] = 4 }
   ns.db.rep = { ["Warsong Gulch"] = { v = 2, bwin = { 1000, 1000 }, bloss = { 400, 400 }, wins = 7, losses = 3, perMark = 50 } }
   local d = ns.RepTrack.summary("Warsong Gulch")
   ok(d.record:find("7 won") and d.record:find("3 lost") and d.record:find("70%%"), d.record)
-  ok(d.record:find("%(bonus week%): %+1000 win, %+400 loss"), d.record)
+  ok(d.rates:find("bonus week %+1000 win, %+400 loss"), d.rates)
   ok(d.left:find("9200 rep  =  10 wins or 23 losses") and d.left:find("~14 games"), d.left)
   eq(d.marks, "Marks: 4  (worth +200 rep)")
   local a = ns.RepTrack.summary("Arathi Basin"); eq(a.marks, "Marks: none"); ok(a.record:find("no finished games"))

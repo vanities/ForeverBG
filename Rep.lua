@@ -109,15 +109,37 @@ R.stats = stats
 local function avg(t) if #t == 0 then return end; local s = 0; for _, v in ipairs(t) do s = s + v end; return s / #t end
 local function push(t, v) t[#t + 1] = v; while #t > R.KEEP do table.remove(t, 1) end end
 
--- rep per win / loss for a bonus week or a normal one: w, l, wins counted, losses counted, borrowed (from the other kind)
+-- how much more a bonus-week game pays than a normal one, from battlegrounds where you've played both (nil until then)
+function R.bonusRatio()
+  local rs = {}
+  for bg in pairs(R.BG) do
+    local st = ns.db.rep and ns.db.rep[bg]
+    if st then
+      st = stats(bg)
+      local b, n = avg(st.bwin), avg(st.win)
+      if b and n and n > 0 then rs[#rs + 1] = b / n end
+    end
+  end
+  if #rs == 0 then return end
+  table.sort(rs)
+  return rs[math.floor((#rs + 1) / 2)]
+end
+
+-- rep per win / loss for a bonus week or a normal one: w, l, wins counted, losses counted, how ("measured",
+-- "scaled" = the other kind times the bonus ratio, "borrowed" = the other kind as is, nil = nothing yet)
 function R.rates(bg, bonus)
   local st = stats(bg)
   local W, L = bonus and st.bwin or st.win, bonus and st.bloss or st.loss
-  if #W + #L == 0 then
-    local W2, L2 = bonus and st.win or st.bwin, bonus and st.loss or st.bloss
-    return avg(W2), avg(L2), #W2, #L2, #W2 + #L2 > 0
+  if #W + #L > 0 then return avg(W), avg(L), #W, #L, "measured" end
+  local W2, L2 = bonus and st.win or st.bwin, bonus and st.loss or st.bloss
+  if #W2 + #L2 == 0 then return nil, nil, 0, 0, nil end
+  local w, l = avg(W2), avg(L2)
+  local ratio = R.bonusRatio()
+  if ratio then
+    local k = bonus and ratio or 1 / ratio
+    return w and w * k, l and l * k, #W2, #L2, "scaled"
   end
-  return avg(W), avg(L), #W, #L, false
+  return w, l, #W2, #L2, "borrowed"
 end
 
 -- ------------------------------------------------------------- per game
@@ -247,6 +269,11 @@ function R.line(bg)
   local txt = string.format("%s: %s to exalted", name or bg, num(left))
   local g = R.gamesText(bg, left, bonus)
   txt = txt .. (g and (" - " .. g .. (bonus and " at bonus-week rep" or "")) or " - finish a game to learn rep per game")
+  if g then
+    local w2, _, _, _, how2 = R.rates(bg, not bonus)
+    local g2 = games(left, w2)
+    if g2 then txt = txt .. string.format(" (%s: %d wins%s)", bonus and "normal weeks" or "bonus week", g2, how2 ~= "measured" and ", est." or "") end
+  end
   local st, n = stats(bg), R.marks(bg)
   if n > 0 then
     txt = txt .. (st.perMark and string.format("; %d marks = +%d", n, math.floor(n * st.perMark)) or string.format("; %d marks (turn some in to learn their rep)", n))
@@ -256,18 +283,23 @@ end
 
 -- everything the Stats tab shows for one battleground
 function R.summary(bg)
-  local out = { record = "", left = "", marks = "", week = "" }
+  local out = { record = "", rates = "Rep per game: finish a game here", left = "", marks = "", week = "" }
   local s, name, done, tier = R.standing(R.faction(bg))
   local st = stats(bg)
   local bonus = R.weekBG(0) == bg
   local W, L = st.wins or (#st.win + #st.bwin), st.losses or (#st.loss + #st.bloss)
   out.record = (W + L > 0) and string.format("Record: |cff33ff33%d won|r, |cffff4444%d lost|r  (%d%%)", W, L, math.floor(W / (W + L) * 100 + 0.5))
                or "Record: no finished games yet"
-  local w, l, _, _, borrowed = R.rates(bg, bonus)
-  if w or l then
-    local kind = (bonus ~= borrowed) and "bonus week" or "normal week"
-    out.record = out.record .. string.format("   ·   per game (%s): %s win, %s loss", kind,
-      w and ("+" .. num(w)) or "?", l and ("+" .. num(l)) or "?")
+  local function per(b)
+    local w, l, _, _, how = R.rates(bg, b)
+    if not how then return end
+    local est = how ~= "measured" and " est." or ""
+    return string.format("%s %s win, %s loss%s", b and "bonus week" or "normal week",
+      w and ("+" .. num(w)) or "?", l and ("+" .. num(l)) or "?", est)
+  end
+  local pb, pn = per(true), per(false)
+  if pb or pn then
+    out.rates = "Rep per game:  " .. table.concat({ pb or "bonus week ?", pn or "normal week ?" }, "   ·   ")
   end
   if R.BG[bg].mark then
     local n = R.marks(bg)
@@ -293,9 +325,19 @@ function R.summary(bg)
       out.barText = string.format("%s  %s / %s", label, num(s - tier.lo), num(tier.hi - tier.lo))
     end
     local left = R.EXALTED - s
+    local function wins(b)
+      local w, _, _, _, how = R.rates(bg, b)
+      local g = games(left, w)
+      return g and string.format("%s%d wins%s", b and "bonus week " or "normal week ", g, how ~= "measured" and " (est.)" or "")
+    end
     local g = R.gamesText(bg, left, bonus)
-    out.left = g and string.format("To exalted: %s rep  =  %s", num(left), g)
-               or string.format("To exalted: %s rep  -  finish a game here to estimate games left", num(left))
+    if g then
+      local other = wins(not bonus)
+      out.left = string.format("To exalted: %s rep  =  %s%s", num(left), g, bonus and " now" or "")
+      if other then out.left = out.left .. "   ·   " .. other end
+    else
+      out.left = string.format("To exalted: %s rep  -  finish a game here to estimate games left", num(left))
+    end
   end
   return out
 end

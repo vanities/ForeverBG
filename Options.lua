@@ -191,11 +191,11 @@ end
 
 local function stats(parent)
   local holder = CreateFrame("Frame", nil, parent)
-  holder:SetSize(O.COL_W * 2 + 20, 380)
+  holder:SetSize(O.COL_W * 2 + 20, 430)
   local FW = O.COL_W * 2 + 30
   local head = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlight"); head:SetPoint("TOPLEFT", 4, 0)
   local rows = {}
-  local ROW = 86
+  local ROW = 100
   for i, bg in ipairs(ns.RepTrack and ns.RepTrack.ORDER or {}) do
     local r = {}
     local y = -24 - (i - 1) * ROW
@@ -204,7 +204,7 @@ local function stats(parent)
     if r.week.SetWidth then r.week:SetWidth(260); r.week:SetJustifyH("RIGHT") end
     r.bar = bar(holder, FW); r.bar:SetPoint("TOPLEFT", 4, y - 18)
     r.lines = {}
-    for k = 1, 3 do
+    for k = 1, 4 do
       local fs = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); fs:SetPoint("TOPLEFT", 4, y - 34 - (k - 1) * 15)
       if fs.SetWidth then fs:SetWidth(FW); fs:SetJustifyH("LEFT"); if fs.SetWordWrap then fs:SetWordWrap(false) end end
       r.lines[k] = fs
@@ -225,14 +225,14 @@ local function stats(parent)
       if r.bar.SetStatusBarColor then r.bar:SetStatusBarColor(c[1], c[2], c[3]) end
       r.bar:SetValue(d.progress or 0)
       r.bar.text:SetText(d.barText or "")
-      r.lines[1]:SetText(d.record); r.lines[2]:SetText(d.left); r.lines[3]:SetText(d.marks)
+      r.lines[1]:SetText(d.record); r.lines[2]:SetText(d.rates); r.lines[3]:SetText(d.left); r.lines[4]:SetText(d.marks)
     end
   end
-  return holder, 390
+  return holder, 440
 end
 
 -- ------------------------------------------------------------------ window
-local W, H, TOP = 620, 500, -66
+local W, H, TOP = 620, 560, -66
 function O.build()
   if O.frame then return O.frame end
   local f
