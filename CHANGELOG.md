@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.2.6
 - Warsong Gulch: a dropped flag gets a 10 s "Our flag returns" / "Their flag returns" bar; it goes away when the
   flag is picked up. (Battleground chat is hidden from addons here, so it reads the score widgets instead.)
 - Bonus week: the battleground of the week (Warsong Gulch, Darkspear Islands, Arathi Basin, moving on at the
