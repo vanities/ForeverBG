@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+- In a battleground the panel shows the wins left to exalted for its reputation ("Exalted in 68 wins (bonus
+  week)"). Toggle on the Panel tab.
+- Legacy +10% reputation talent: found automatically in your legacy talent trees, or set it on / off on the Panel
+  tab. It scales the assumed rep and the turn-in; your own measured games already include it.
+
 ## v1.2.6
 - Warsong Gulch: a dropped flag gets a 10 s "Our flag returns" / "Their flag returns" bar; it goes away when the
   flag is picked up. (Battleground chat is hidden from addons here, so it reads the score widgets instead.)

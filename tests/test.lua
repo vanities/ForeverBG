@@ -545,6 +545,40 @@ test("calculator tab: your numbers by default, edits stick, results follow", fun
   ns.db.calc = nil; c.refresh(); eq(ns.RepTrack.calcInputs("Warsong Gulch").wrPct, 50)
   M.world.rep = nil
 end)
+test("legacy +10% rep: found in the legacy trees (auto), or forced on / off; panel shows wins left in a battleground", function()
+  local ns = M.boot()
+  local RT = ns.RepTrack
+  local learned = true
+  C_Traits = {
+    GetConfigIDByTreeID = function(tree) return 7 end,
+    GetTreeNodes = function(tree) return tree == 1188 and { 1, 2 } or {} end,
+    GetNodeInfo = function(cfg, node) return { activeRank = (node == 2 and learned) and 1 or 0, activeEntry = { entryID = node * 10, rank = 1 } } end,
+    GetEntryInfo = function(cfg, e) return { definitionID = e } end,
+    GetDefinitionInfo = function(d) return { spellID = d } end,
+  }
+  C_Spell = { GetSpellName = function(id) return id == 20 and "Renowned" or "Other" end,
+              GetSpellDescription = function(id) return id == 20 and "Reputation gains increased by 10%." or "Run faster." end }
+  eq(RT.detectLegacy(), 10)
+  eq(RT.legacy(), 1.1); eq(select(2, RT.legacy()), "detected")
+  eq(math.floor(RT.rates("Arathi Basin", false) + 0.5), 110, "assumption x1.1"); eq(RT.turnin("Arathi Basin").rep, 110)
+  learned = false; eq(RT.detectLegacy(), 0)
+  RT.legacyPct = nil; eq(RT.legacy(), 1); eq(select(2, RT.legacy()), "none")
+  ns.db.legacyRep = "on"; eq(RT.legacy(), 1.1)
+  ns.db.legacyRep = "off"; learned = true; eq(RT.legacy(), 1)
+  C_Traits, C_Spell = nil, nil; ns.db.legacyRep = "auto"; RT.legacyPct = nil
+  eq(RT.detectLegacy(), nil, "can't read: no bonus"); eq(RT.legacy(), 1); eq(select(2, RT.legacy()), "not readable")
+  -- in Warsong Gulch (bonus week on the mock clock): 1000 rep left at 135 + 33.3 a win -> 6 wins
+  M.world.rep = { [889] = 41000 }; M.world.map = 1460
+  M.world.instance = { "Warsong Gulch", "pvp", 0, "", 20, 0, false, 489 }
+  M.world.widgets = { [1891] = { text = "0/3" }, [1892] = { text = "1/3" } }
+  M.fire("PLAYER_ENTERING_WORLD"); M.advance(1.1)
+  local found
+  for i = 1, 4 do local t = ns.Panel.text(i); if t and t:find("Exalted in") then found = t end end
+  ok(found and found:find("6 wins") and found:find("bonus week"), tostring(found))
+  ns.db.repPanel = false; ns.Panel.repAt = nil; M.advance(1.1)
+  for i = 1, 4 do ok(not (ns.Panel.text(i) or ""):find("Exalted in"), "off in settings") end
+  M.world.rep, M.world.widgets = nil, {}
+end)
 test("stats tab: record, rep bar, games left, marks", function()
   local ns = M.boot()
   ns.RepTrack.TURNIN.rep = 0   -- numbers below are without the quest turn-in

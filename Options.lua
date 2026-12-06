@@ -66,6 +66,15 @@ O.LAYOUT = {
   { "check", "sounds", "Play a sound with it" },
   { "head", "Reputation" },
   { "check", "repReport", "After each game: rep gained, games left" },
+  { "check", "repPanel", "Wins left to exalted on the panel" },
+  { "cycle", "legacyRep", "Legacy +10% rep", { "auto", "on", "off" }, {
+      auto = function()
+        local _, how = ns.RepTrack.legacy()
+        local pct = ns.RepTrack.legacyPct
+        return how == "detected" and ("auto: +" .. pct .. "% found") or how == "none" and "auto: not learned" or "auto: can't read"
+      end,
+      on = "on (+10%)", off = "off" } },
+  { "note", "Only for assumed numbers; your own games already include it" },
 
   { "tab", "Stats" },
   { "stats" },
@@ -143,21 +152,24 @@ local function pickColor(id, swatch)
 end
 
 -- a setting with a few values: a button that steps through them
-local function cycle(parent, key, label)
+local function cycle(parent, key, label, list, names)
   local b = CreateFrame("Button", nil, parent, hasTemplate("UIPanelButtonTemplate") and "UIPanelButtonTemplate" or nil)
   b:SetSize(150, 22)
   local t = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight"); t:SetPoint("LEFT", b, "RIGHT", 8, 0); t:SetText(label)
   b.indent = 28
-  local list = ns.Bars.CHANNELS
+  list, names = list or ns.Bars.CHANNELS, names or ns.Bars.CHANNEL_NAME
   b.refresh = function()
     local v = ns.db[key]
-    if b.SetText then b:SetText(ns.Bars.CHANNEL_NAME[v] or tostring(v)) end
+    local n = names[v]
+    if type(n) == "function" then n = n() end
+    if b.SetText then b:SetText(n or tostring(v)) end
   end
   b:SetScript("OnClick", function()
     local cur = 1
     for i, v in ipairs(list) do if v == ns.db[key] then cur = i end end
     ns.db[key] = list[cur % #list + 1]
     b.refresh()
+    if O.frame and O.frame.stats and O.frame.stats.refresh then pcall(O.frame.stats.refresh) end
   end)
   return b, 28
 end
@@ -395,7 +407,7 @@ function O.build()
       local w, dy
       if kind == "check" then w, dy = check(page, c[2], c[3])
       elseif kind == "slider" then w, dy = slider(page, c[2], c[3], c[4], c[5], c[6])
-      elseif kind == "cycle" then w, dy = cycle(page, c[2], c[3])
+      elseif kind == "cycle" then w, dy = cycle(page, c[2], c[3], c[4], c[5])
       elseif kind == "colors" then w, dy = colors(page)
       elseif kind == "note" then w, dy = note(page, c[2])
       elseif kind == "stats" then w, dy = stats(page); f.stats = w

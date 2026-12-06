@@ -18,7 +18,7 @@ f:SetScript("OnDragStop", function(s)
   ns.db.panelPos = { p, rp, x, y }
 end)
 f.lines = {}
-for i = 1, 3 do
+for i = 1, 4 do
   local fs = f:CreateFontString(nil, "OVERLAY", i == 1 and "GameFontNormal" or "GameFontHighlightSmall")
   if i == 1 then fs:SetPoint("TOP", 0, -4) else fs:SetPoint("TOP", f.lines[i - 1], "BOTTOM", 0, -2) end
   f.lines[i] = fs
@@ -28,6 +28,16 @@ f.clock:SetPoint("TOPRIGHT", -6, -5); f.clock:SetTextColor(0.62, 0.6, 0.56)
 f:Hide()
 
 -- how long the match has run, top right of the panel (Blizzard's own timer is hidden on this client)
+-- wins left to exalted for this battleground's reputation (Rep.lua), refreshed every few seconds
+function P.repText()
+  if not (ns.db and ns.db.repPanel and ns.current and ns.RepTrack) then return end
+  local now = GetTime()
+  if P.repAt and now - P.repAt < 5 and P.repFor == ns.current then return P.repCache end
+  local ok, t = pcall(ns.RepTrack.short, ns.current.name)
+  P.repAt, P.repFor, P.repCache = now, ns.current, ok and t or nil
+  return P.repCache
+end
+
 function P.clockText()
   local t = ns.db and ns.db.clock and ns.matchClock and ns.matchClock()
   return t and ns.mmss(t) or ""
@@ -54,9 +64,13 @@ end
 -- show up to three lines (nil hides the panel)
 function P.set(l1, l2, l3)
   if not ns.db.panel or not l1 or not (ns.current or P.testing) then f:Hide(); return end
-  f.lines[1]:SetText(l1); f.lines[2]:SetText(l2 or ""); f.lines[3]:SetText(l3 or "")
+  local rows = { l1 }
+  for _, l in ipairs({ l2 or "", l3 or "" }) do if l ~= "" then rows[#rows + 1] = l end end
+  local rep = P.repText()
+  if rep then rows[#rows + 1] = rep end
+  for i = 1, 4 do f.lines[i]:SetText(rows[i] or "") end
   f.clock:SetText(P.clockText())
-  local n = l3 and l3 ~= "" and 3 or (l2 and l2 ~= "" and 2 or 1)
+  local n = #rows
   f:SetHeight(10 + n * 15)
   P.fit()
   f:Show()

@@ -137,6 +137,55 @@ R.BONUS_ASSUME = 1.5
 -- the quest turn-in: every 3 wins -> +100 rep (repeatable unless set to once a week in the Calculator tab)
 R.TURNIN = { every = 3, rep = 100, weekly = false }
 
+-- Legacy talent: +x% reputation. Read from the legacy talent trees (Professions / Adventure / Progression): a learned
+-- node whose name or description mentions reputation, and the percent in it. Settings: auto (this), on (+10%), off.
+R.LEGACY_TREES = { 1187, 1188, 1189 }
+R.LEGACY_DEFAULT = 10
+function R.detectLegacy()
+  local T = C_Traits
+  if not (T and T.GetConfigIDByTreeID and T.GetTreeNodes and T.GetNodeInfo and T.GetEntryInfo and T.GetDefinitionInfo) then return end
+  local readable = false
+  for _, tree in ipairs(R.LEGACY_TREES) do
+    local okC, cfg = pcall(T.GetConfigIDByTreeID, tree)
+    local okN, nodes = pcall(T.GetTreeNodes, tree)
+    if okC and cfg and okN and type(nodes) == "table" then
+      readable = true
+      for _, node in ipairs(nodes) do
+        local ok, info = pcall(T.GetNodeInfo, cfg, node)
+        local rank = ok and type(info) == "table" and ns.safe(info.activeRank) or 0
+        local entry = ok and type(info) == "table" and info.activeEntry and ns.safe(info.activeEntry.entryID)
+        if type(rank) == "number" and rank > 0 and entry then
+          local okE, e = pcall(T.GetEntryInfo, cfg, entry)
+          local okD, d = pcall(T.GetDefinitionInfo, okE and e and e.definitionID or 0)
+          if okD and type(d) == "table" then
+            local spell = ns.safe(d.overriddenSpellID) or ns.safe(d.spellID)
+            local text = (ns.safe(d.overrideName) or "") .. " " .. (ns.safe(d.overrideDescription) or "")
+            if spell and C_Spell then
+              local okS, n = pcall(C_Spell.GetSpellName, spell); text = text .. " " .. tostring(okS and ns.safe(n) or "")
+              local okDs, ds = pcall(C_Spell.GetSpellDescription, spell); text = text .. " " .. tostring(okDs and ns.safe(ds) or "")
+            end
+            if text:lower():find("reputation") then
+              local pct = tonumber(text:match("(%d+)%%"))
+              return pct or R.LEGACY_DEFAULT
+            end
+          end
+        end
+      end
+    end
+  end
+  return readable and 0 or nil       -- 0: trees read, no rep talent; nil: couldn't read them
+end
+-- the multiplier for numbers that aren't your own measured games (assumptions, the turn-in), and where it came from
+function R.legacy()
+  local mode = ns.db and ns.db.legacyRep or "auto"
+  if mode == "on" then return 1 + R.LEGACY_DEFAULT / 100, "on" end
+  if mode == "off" then return 1, "off" end
+  if R.legacyPct == nil or (GetTime() - (R.legacyAt or -999)) > 60 then
+    R.legacyPct, R.legacyAt = R.detectLegacy(), GetTime()
+  end
+  return 1 + (R.legacyPct or 0) / 100, R.legacyPct == nil and "not readable" or (R.legacyPct > 0 and "detected" or "none")
+end
+
 -- rep per win / loss for a bonus week or a normal one: w, l, wins counted, losses counted, how ("measured",
 -- "scaled" = the other kind of week times the bonus ratio, "assumed" = R.ASSUME)
 function R.rates(bg, bonus)
@@ -152,14 +201,14 @@ function R.rates(bg, bonus)
   end
   local a = R.ASSUME[bg]
   if not a then return nil, nil, 0, 0, nil end
-  local k = bonus and ratio or 1
+  local k = (bonus and ratio or 1) * R.legacy()
   return a.win * k, a.loss * k, 0, 0, "assumed"
 end
 
 -- the turn-in settings for bg (Calculator tab overrides, else R.TURNIN), and the rep it adds per win
 function R.turnin(bg)
   local c = ns.db and ns.db.calc and ns.db.calc[bg] or {}
-  local t = { every = c.every or R.TURNIN.every, rep = c.turnRep or R.TURNIN.rep, weekly = c.weekly }
+  local t = { every = c.every or R.TURNIN.every, rep = c.turnRep or math.floor(R.TURNIN.rep * R.legacy() + 0.5), weekly = c.weekly }
   if t.weekly == nil then t.weekly = R.TURNIN.weekly end
   t.perWin = (not t.weekly and t.every > 0) and t.rep / t.every or 0
   return t
@@ -439,6 +488,19 @@ function R.summary(bg)
     end
   end
   return out
+end
+
+-- the panel line inside a battleground: "Exalted in 68 wins (bonus week)"
+function R.short(bg)
+  if not R.BG[bg] then return end
+  local s, _, done = R.standing(R.faction(bg))
+  if not s then return end
+  if done then return "|cff33ccffExalted|r" end
+  local bonus = R.weekBG(0) == bg
+  local w = R.rates(bg, bonus)
+  local g = games(R.EXALTED - s, w and (w + R.turnin(bg).perWin))
+  if not g then return end
+  return string.format("|cff9e998fExalted in|r %d win%s%s", g, g == 1 and "" or "s", bonus and " |cff33ff33(bonus week)|r" or "")
 end
 
 function R.report()
