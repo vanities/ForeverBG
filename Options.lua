@@ -13,46 +13,69 @@ local function applyAll()
   if ns.Panel then ns.Panel.applySettings() end
 end
 
--- every control: { kind, key, label, (min, max, step) }
+-- every control: { kind, key, label, (min, max, step) }. "tab" starts a tab, "col" its right-hand column.
 O.LAYOUT = {
+  { "tab", "Bars" },
   { "head", "Timer bars" },
   { "check", "bars", "Show timer bars" },
   { "check", "locked", "Lock bars (hide the drag handle)" },
   { "check", "growUp", "Stack upwards" },
   { "check", "icons", "Show icons" },
-  { "check", "fill", "Bars fill up instead of draining" },
-  { "check", "report", "Shift / Ctrl-click a bar to post its time" },
-  { "cycle", "clickShift", "Shift-click posts to" },
-  { "cycle", "clickCtrl", "Ctrl-click posts to" },
+  { "check", "fill", "Fill up instead of draining" },
+  { "head", "Clicking a bar" },
+  { "check", "report", "Shift / Ctrl-click posts its time" },
+  { "cycle", "clickShift", "Shift-click" },
+  { "cycle", "clickCtrl", "Ctrl-click" },
+  { "col" },
+  { "head", "Size" },
   { "slider", "width", "Width", 120, 500, 10 },
   { "slider", "height", "Height", 12, 40, 1 },
   { "slider", "fontSize", "Font size", 8, 20, 1 },
   { "slider", "spacing", "Gap between bars", 0, 10, 1 },
   { "slider", "scale", "Scale", 0.5, 2, 0.05 },
   { "colors" },
-  { "col" },
-  { "head", "Timers" },
-  { "check", "queue", "Queue: estimated wait + time left to enter" },
-  { "check", "queueSoundMaster", "Queue pop sound plays even with sound off" },
+
+  { "tab", "Timers" },
+  { "head", "Queue and start" },
+  { "check", "queue", "Queue wait and time left to enter" },
+  { "check", "queueSoundMaster", "Queue pop sound even with sound off" },
   { "check", "start", "Battle begins countdown" },
-  { "check", "caps", "Base / tower / graveyard captures" },
-  { "check", "capWarn", "Capture bars change color in their last 10 s" },
-  { "check", "rez", "Spirit healer resurrection wave" },
-  { "check", "rezWaves", "Rez waves at each graveyard (ours + enemy)" },
-  { "check", "bodyRez", "Body rez: wait to rez at your corpse, res offer" },
+  { "head", "Objectives" },
+  { "check", "caps", "Base, tower and graveyard captures" },
+  { "check", "capWarn", "Recolor captures in their last 10 s" },
   { "check", "flag", "Flag respawn (WSG, Darkspear Islands)" },
   { "check", "avbuff", "Alterac Valley general buffs at 20:00" },
-  { "check", "estimate", "Final score bar" },
+  { "check", "estimate", "Final score" },
+  { "col" },
+  { "head", "Resurrection" },
+  { "check", "rez", "Your spirit healer wave" },
+  { "check", "rezWaves", "Rez waves at each graveyard" },
+  { "note", "Warsong Gulch: one bar, both sides rez together" },
+  { "check", "bodyRez", "Body rez wait and res offers" },
+
+  { "tab", "Panel" },
   { "head", "Win math panel" },
   { "check", "panel", "Show the panel (\"hold 3 bases to win\")" },
   { "check", "panelLocked", "Lock the panel" },
-  { "check", "clock", "Match clock (how long the game has run)" },
-  { "check", "repReport", "After each game: rep gained and games left to exalted (/fbg rep any time)" },
+  { "check", "clock", "Match clock in the corner" },
   { "slider", "panelScale", "Panel scale", 0.5, 2, 0.05 },
+  { "col" },
   { "head", "Alerts" },
-  { "check", "alerts", "Raid-warning text when the game flips / next cap wins" },
+  { "check", "alerts", "Raid warning when the game flips" },
   { "check", "sounds", "Play a sound with it" },
+  { "head", "Reputation" },
+  { "check", "repReport", "After each game: rep gained, games left" },
+
+  { "tab", "Stats" },
+  { "stats" },
 }
+
+O.COL_W = 270
+local function note(parent, text)
+  local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); fs:SetText(text)
+  if fs.SetWidth then fs:SetWidth(O.COL_W - 30); fs:SetJustifyH("LEFT") end
+  return fs, 16
+end
 
 local function check(parent, key, label)
   local cb = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
@@ -60,6 +83,7 @@ local function check(parent, key, label)
   local fs = (type(cb.Text) == "table" and cb.Text) or (type(cb.text) == "table" and cb.text)
           or cb:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
   fs:ClearAllPoints(); fs:SetPoint("LEFT", cb, "RIGHT", 2, 0); fs:SetFontObject("GameFontHighlight"); fs:SetText(label)
+  if fs.SetWidth then fs:SetWidth(O.COL_W - 30); fs:SetJustifyH("LEFT"); if fs.SetWordWrap then fs:SetWordWrap(false) end end
   cb:SetScript("OnClick", function(s) ns.db[key] = s:GetChecked() and true or false; applyAll() end)
   cb.refresh = function() cb:SetChecked(ns.db[key] and true or false) end
   return cb, 26
@@ -67,10 +91,10 @@ end
 
 local function slider(parent, key, label, lo, hi, step)
   local holder = CreateFrame("Frame", nil, parent)
-  holder:SetSize(300, 36)
+  holder:SetSize(O.COL_W, 36)
   holder.label = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); holder.label:SetPoint("TOPLEFT", 4, 0)
   local s = CreateFrame("Slider", nil, holder)
-  s:SetOrientation("HORIZONTAL"); s:SetSize(220, 14); s:SetPoint("TOPLEFT", 4, -16)
+  s:SetOrientation("HORIZONTAL"); s:SetSize(O.COL_W - 40, 14); s:SetPoint("TOPLEFT", 4, -16)
   local track = s:CreateTexture(nil, "BACKGROUND"); track:SetPoint("LEFT"); track:SetPoint("RIGHT"); track:SetHeight(4)
   track:SetColorTexture(0.3, 0.3, 0.3, 1)
   s:SetThumbTexture("Interface\\Buttons\\UI-SliderBar-Button-Horizontal")
@@ -119,6 +143,7 @@ local function cycle(parent, key, label)
   local b = CreateFrame("Button", nil, parent, hasTemplate("UIPanelButtonTemplate") and "UIPanelButtonTemplate" or nil)
   b:SetSize(150, 22)
   local t = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight"); t:SetPoint("LEFT", b, "RIGHT", 8, 0); t:SetText(label)
+  b.indent = 28
   local list = ns.Bars.CHANNELS
   b.refresh = function()
     local v = ns.db[key]
@@ -135,13 +160,13 @@ end
 
 local function colors(parent)
   local holder = CreateFrame("Frame", nil, parent)
-  holder:SetSize(300, 72)
+  holder:SetSize(O.COL_W, 90)
   local h = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); h:SetPoint("TOPLEFT", 4, 0); h:SetText("Colors (click to change)")
   local sw = {}
   local LABEL = { warn = "Last 10 s of a capture" }
   for i, id in ipairs({ "alliance", "horde", "queue", "other", "warn" }) do
     local b = CreateFrame("Button", nil, holder)
-    b:SetSize(16, 16); b:SetPoint("TOPLEFT", 4 + ((i - 1) % 4) * 74, -18 - math.floor((i - 1) / 4) * 20)
+    b:SetSize(16, 16); b:SetPoint("TOPLEFT", 4 + ((i - 1) % 2) * 110, -18 - math.floor((i - 1) / 2) * 20)
     b.tex = b:CreateTexture(nil, "ARTWORK"); b.tex:SetAllPoints()
     local t = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); t:SetPoint("LEFT", b, "RIGHT", 4, 0)
     t:SetText(LABEL[id] or (id:sub(1, 1):upper() .. id:sub(2)))
@@ -149,9 +174,58 @@ local function colors(parent)
     sw[id] = b
   end
   holder.refresh = function() for id, b in pairs(sw) do local c = ns.db.colors[id]; b.tex:SetColorTexture(c[1], c[2], c[3], 1) end end
-  return holder, 66
+  return holder, 84
 end
 
+-- ------------------------------------------------------------------ Stats tab
+local function bar(parent, w)
+  local b = CreateFrame("StatusBar", nil, parent)
+  b:SetSize(w, 12)
+  if b.SetStatusBarTexture then b:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar") end
+  local bg = b:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0, 0, 0, 0.5)
+  b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); b.text:SetPoint("CENTER", 0, 0)
+  b:SetMinMaxValues(0, 1)
+  return b
+end
+
+local function stats(parent)
+  local holder = CreateFrame("Frame", nil, parent)
+  holder:SetSize(O.COL_W * 2 + 20, 330)
+  local rows = {}
+  for i, bg in ipairs(ns.RepTrack and ns.RepTrack.ORDER or {}) do
+    local r = {}
+    local y = -(i - 1) * 108
+    r.title = holder:CreateFontString(nil, "OVERLAY", "GameFontNormal"); r.title:SetPoint("TOPLEFT", 4, y)
+    r.bar = bar(holder, O.COL_W * 2 - 10); r.bar:SetPoint("TOPLEFT", 4, y - 20)
+    r.lines = {}
+    for k = 1, 3 do
+      local fs = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlight"); fs:SetPoint("TOPLEFT", 4, y - 38 - (k - 1) * 18)
+      if fs.SetWidth then fs:SetWidth(O.COL_W * 2 - 10); fs:SetJustifyH("LEFT") end
+      r.lines[k] = fs
+    end
+    rows[bg] = r
+  end
+  local foot = holder:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); foot:SetPoint("TOPLEFT", 4, -3 * 108 - 4)
+  foot:SetText("Rep per game is measured from your own finished games (last 20), rep per mark from your turn-ins.")
+  if foot.SetWidth then foot:SetWidth(O.COL_W * 2 - 10); foot:SetJustifyH("LEFT") end
+  holder.refresh = function()
+    local RT = ns.RepTrack
+    if not RT then return end
+    for bg, r in pairs(rows) do
+      local d = RT.summary(bg)
+      r.title:SetText(d.name and (d.name .. "  |cff9e998f" .. bg .. "|r") or bg)
+      local c = d.exalted and { 0.2, 0.8, 1 } or { 0.2, 0.75, 0.3 }
+      if r.bar.SetStatusBarColor then r.bar:SetStatusBarColor(c[1], c[2], c[3]) end
+      r.bar:SetValue(d.progress or 0)
+      r.bar.text:SetText(d.barText or "no reputation yet")
+      r.lines[1]:SetText(d.record); r.lines[2]:SetText(d.left); r.lines[3]:SetText(d.marks)
+    end
+  end
+  return holder, 340
+end
+
+-- ------------------------------------------------------------------ window
+local W, H, TOP = 620, 480, -66
 function O.build()
   if O.frame then return O.frame end
   local f
@@ -165,41 +239,88 @@ function O.build()
     local t = f:CreateFontString(nil, "OVERLAY", "GameFontNormal"); t:SetPoint("TOP", 0, -6); t:SetText("Forever BG")
     local close = CreateFrame("Button", nil, f, "UIPanelCloseButton"); close:SetPoint("TOPRIGHT")
   end
-  f:SetSize(700, 640); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG"); f:SetToplevel(true)
+  f:SetSize(W, H); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG"); f:SetToplevel(true)
   f:SetMovable(true); f:EnableMouse(true); f:SetClampedToScreen(true); f:RegisterForDrag("LeftButton")
   f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
-  f.controls = {}
-  local x, y = 20, -70
+  f.controls, f.pages, f.tabs = {}, {}, {}
+  local page, x, y
+  local XL, XR = 24, 24 + O.COL_W + 40
   for _, c in ipairs(O.LAYOUT) do
     local kind = c[1]
-    if kind == "col" then x, y = 360, -70
+    if kind == "tab" then
+      page = CreateFrame("Frame", nil, f); page:SetPoint("TOPLEFT", 0, 0); page:SetPoint("BOTTOMRIGHT", 0, 0); page:Hide()
+      page.title = c[2]
+      f.pages[#f.pages + 1] = page
+      x, y = XL, TOP
+    elseif kind == "col" then x, y = XR, TOP
     elseif kind == "head" then
-      local h = f:CreateFontString(nil, "OVERLAY", "GameFontNormal"); h:SetPoint("TOPLEFT", x, y); h:SetText(c[2])
+      local h = page:CreateFontString(nil, "OVERLAY", "GameFontNormal"); h:SetPoint("TOPLEFT", x, y); h:SetText(c[2])
       y = y - 22
     else
       local w, dy
-      if kind == "check" then w, dy = check(f, c[2], c[3])
-      elseif kind == "slider" then w, dy = slider(f, c[2], c[3], c[4], c[5], c[6])
-      elseif kind == "cycle" then w, dy = cycle(f, c[2], c[3])
-      elseif kind == "colors" then w, dy = colors(f) end
-      w:SetPoint("TOPLEFT", x, y)
+      if kind == "check" then w, dy = check(page, c[2], c[3])
+      elseif kind == "slider" then w, dy = slider(page, c[2], c[3], c[4], c[5], c[6])
+      elseif kind == "cycle" then w, dy = cycle(page, c[2], c[3])
+      elseif kind == "colors" then w, dy = colors(page)
+      elseif kind == "note" then w, dy = note(page, c[2])
+      elseif kind == "stats" then w, dy = stats(page); f.stats = w end
+      w:SetPoint("TOPLEFT", x + (w.indent or (kind == "note" and 30 or 0)), y)
       y = y - dy
-      f.controls[#f.controls + 1] = w
-      if c[2] then f.controls[c[2]] = w end
+      if kind == "note" then y = y - 4 end
+      if w.refresh then f.controls[#f.controls + 1] = w end
+      if c[2] and kind ~= "note" then f.controls[c[2]] = w end
     end
   end
+
+  -- tabs along the top, under the title
+  local useTpl = hasTemplate("PanelTabButtonTemplate") and PanelTemplates_SetTab
+  function f.select(i)
+    for k, p in ipairs(f.pages) do p:SetShown(k == i) end
+    for k, t in ipairs(f.tabs) do
+      if not useTpl and t.sel then t.sel:SetShown(k == i) end
+    end
+    if useTpl then pcall(PanelTemplates_SetTab, f, i) end
+    f.current = i
+    ns.db.optionsTab = i
+    if f.pages[i].title == "Stats" and f.stats then f.stats.refresh() end
+  end
+  for i, p in ipairs(f.pages) do
+    local t
+    if useTpl then
+      t = CreateFrame("Button", "ForeverBGOptionsTab" .. i, f, "PanelTabButtonTemplate")
+      t:SetID(i)
+      if i == 1 then t:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 12, 2) else t:SetPoint("LEFT", f.tabs[i - 1], "RIGHT", -16, 0) end
+    else
+      t = CreateFrame("Button", nil, f, hasTemplate("UIPanelButtonTemplate") and "UIPanelButtonTemplate" or nil)
+      t:SetSize(110, 24)
+      t:SetPoint("TOPLEFT", 70 + (i - 1) * 116, -30)
+      t.sel = t:CreateTexture(nil, "OVERLAY"); t.sel:SetPoint("BOTTOMLEFT", 6, -3); t.sel:SetPoint("BOTTOMRIGHT", -6, -3)
+      t.sel:SetHeight(2); t.sel:SetColorTexture(1, 0.82, 0, 1)
+    end
+    if t.SetText then t:SetText(p.title) end
+    if useTpl and PanelTemplates_TabResize then pcall(PanelTemplates_TabResize, t, 0) end
+    t:SetScript("OnClick", function() f.select(i) end)
+    f.tabs[i] = t
+  end
+  if useTpl and PanelTemplates_SetNumTabs then pcall(PanelTemplates_SetNumTabs, f, #f.pages) end
+
   local function button(text, xoff, fn)
     local b = CreateFrame("Button", nil, f, hasTemplate("UIPanelButtonTemplate") and "UIPanelButtonTemplate" or nil)
-    b:SetSize(120, 24); b:SetPoint("BOTTOMRIGHT", xoff, 14)
+    b:SetSize(110, 24); b:SetPoint("BOTTOMRIGHT", xoff, 14)
     if b.SetText then b:SetText(text) end
     b:SetScript("OnClick", fn)
     return b
   end
   button("Test bars", -16, function() SlashCmdList.FOREVERBG("test") end)
-  button("Reset all", -142, function() SlashCmdList.FOREVERBG("reset"); O.refresh() end)
-  local hint = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); hint:SetPoint("BOTTOMLEFT", 20, 20)
-  hint:SetText("/fbg lock | unlock | test | reset")
-  f:SetScript("OnShow", function() O.isOpen = true; O.refresh(); if ns.Bars then ns.Bars.refreshAnchor() end end)
+  button("Reset all", -132, function() SlashCmdList.FOREVERBG("reset"); O.refresh() end)
+  local hint = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall"); hint:SetPoint("BOTTOMLEFT", 24, 20)
+  hint:SetText("/fbg rep  |  lock  |  unlock  |  test  |  reset")
+  f:SetScript("OnShow", function()
+    O.isOpen = true; O.refresh()
+    local i = f.current or ns.db.optionsTab or 1
+    f.select(f.pages[i] and i or 1)
+    if ns.Bars then ns.Bars.refreshAnchor() end
+  end)
   f:SetScript("OnHide", function() O.isOpen = false; if ns.Bars then ns.Bars.refreshAnchor() end end)
   if UISpecialFrames then table.insert(UISpecialFrames, "ForeverBGOptions") end
   f:Hide()

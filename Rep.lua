@@ -24,7 +24,9 @@ function R.standing(fid)
   if not ok or type(d) ~= "table" then return end
   local s, reaction = ns.safe(d.currentStanding), ns.safe(d.reaction)
   if type(s) ~= "number" then return end
-  return s, ns.safe(d.name), (type(reaction) == "number" and reaction >= 8) or s >= R.EXALTED
+  local lo, hi = ns.safe(d.currentReactionThreshold), ns.safe(d.nextReactionThreshold)
+  local tier = { reaction = reaction, lo = type(lo) == "number" and lo or nil, hi = type(hi) == "number" and hi or nil }
+  return s, ns.safe(d.name), (type(reaction) == "number" and reaction >= 8) or s >= R.EXALTED, tier
 end
 
 function R.marks(bg)
@@ -72,7 +74,11 @@ function R.leave()
   if not s then return end
   local gain = s - g.start
   if gain < 0 then return end
-  push(stats(g.bg)[g.won and "win" or "loss"], gain)
+  local st = stats(g.bg)
+  push(st[g.won and "win" or "loss"], gain)
+  if g.won then st.wins = (st.wins or 0) + 1 else st.losses = (st.losses or 0) + 1 end
+  local o = ns.Options and ns.Options.frame
+  if o and o.stats and o:IsShown() then pcall(o.stats.refresh) end
   if ns.db.repReport ~= false then
     ns.say(string.format("%s: +%d rep. %s", g.won and "Win" or "Loss", gain, R.line(g.bg) or ""))
   end
@@ -132,6 +138,51 @@ function R.line(bg)
     txt = txt .. (st.perMark and string.format("; %d marks = +%d", n, math.floor(n * st.perMark)) or string.format("; %d marks (turn some in to learn their rep)", n))
   end
   return txt
+end
+
+local function num(n) n = math.floor(n + 0.5); return BreakUpLargeNumbers and BreakUpLargeNumbers(n) or tostring(n) end
+
+-- everything the Stats tab shows for one battleground
+function R.summary(bg)
+  local out = { record = "", left = "", marks = "" }
+  local s, name, done, tier = R.standing(R.faction(bg))
+  local st = stats(bg)
+  local W, L = st.wins or #st.win, st.losses or #st.loss
+  out.record = (W + L > 0) and string.format("Record: |cff33ff33%d won|r, |cffff4444%d lost|r  (%d%%)", W, L, math.floor(W / (W + L) * 100 + 0.5))
+               or "Record: no finished games yet"
+  local w, l = avg(st.win), avg(st.loss)
+  if w or l then
+    out.record = out.record .. string.format("   ·   per game: %s win, %s loss", w and ("+" .. num(w)) or "?", l and ("+" .. num(l)) or "?")
+  end
+  local n = R.marks(bg)
+  out.marks = n > 0 and (st.perMark and string.format("Marks: %d  (worth +%s rep)", n, num(n * st.perMark))
+                          or string.format("Marks: %d  (turn some in to learn their rep)", n)) or "Marks: none"
+  if not s then return out end
+  out.name = name
+  out.exalted = done
+  local label = tier.reaction and _G["FACTION_STANDING_LABEL" .. tier.reaction] or ""
+  if done then
+    out.progress, out.barText, out.left = 1, "Exalted", "|cff33ccffExalted - nothing left to earn here|r"
+  else
+    if tier.lo and tier.hi and tier.hi > tier.lo then
+      out.progress = (s - tier.lo) / (tier.hi - tier.lo)
+      out.barText = string.format("%s  %s / %s", label, num(s - tier.lo), num(tier.hi - tier.lo))
+    end
+    local left = R.EXALTED - s
+    local gw, gl = games(left, w), games(left, l)
+    if gw or gl then
+      out.left = string.format("To exalted: %s rep  =  %s", num(left),
+        table.concat({ gw and (gw .. " wins") or nil, gl and (gl .. " losses") or nil }, " or "))
+      local n = #st.win + #st.loss
+      if w and l and n >= 4 then
+        local wr = #st.win / n
+        out.left = out.left .. string.format("  (~%d games at your win rate)", games(left, wr * w + (1 - wr) * l))
+      end
+    else
+      out.left = string.format("To exalted: %s rep  -  finish a game here to estimate games left", num(left))
+    end
+  end
+  return out
 end
 
 function R.report()

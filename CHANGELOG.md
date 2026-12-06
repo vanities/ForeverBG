@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- Settings window redone with tabs: Bars, Timers, Panel, Stats. Labels fit their column now.
+- Stats tab: your record per battleground, rep bar, rep per win / loss, games left to exalted, marks and what
+  they're worth.
+
 ## v1.2.5
 - Games to exalted: after each game (and `/fbg rep`) - wins or losses left to exalted for each battleground
   faction, the mix at your win rate, and what the marks in your bags and bank are worth. Measured from your own
