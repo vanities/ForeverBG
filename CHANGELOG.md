@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.2.7
 - In a battleground the panel shows the wins left to exalted for its reputation ("Exalted in 68 wins (bonus
   week)"). Toggle on the Panel tab.
 - Legacy +10% reputation talent: found automatically in your legacy talent trees, or set it on / off on the Panel
