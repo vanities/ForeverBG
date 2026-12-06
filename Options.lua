@@ -9,6 +9,7 @@ local function hasTemplate(name)
 end
 
 local function applyAll()
+  if ns.Minimap then ns.Minimap.apply() end
   if ns.Bars then ns.Bars.applySettings() end
   if ns.Panel then ns.Panel.applySettings() end
 end
@@ -58,6 +59,7 @@ O.LAYOUT = {
   { "head", "Win math panel" },
   { "check", "panel", "Show the panel (\"hold 3 bases to win\")" },
   { "check", "panelLocked", "Lock the panel" },
+  { "check", "minimap", "Minimap button" },
   { "check", "clock", "Match clock in the corner" },
   { "slider", "panelScale", "Panel scale", 0.5, 2, 0.05 },
   { "col" },

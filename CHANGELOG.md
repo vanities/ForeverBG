@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.2.8
+- Minimap button: left-click opens the settings, right-click the Stats tab, hover for the bonus week and wins
+  to exalted; drag it around the minimap. Hide it on the Panel tab or with `/fbg minimap`.
+- Also in the minimap's addon menu.
+
 ## v1.2.7
 - In a battleground the panel shows the wins left to exalted for its reputation ("Exalted in 68 wins (bonus
   week)"). Toggle on the Panel tab.

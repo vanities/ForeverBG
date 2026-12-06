@@ -5,6 +5,9 @@
 ## Version: @project-version@
 ## SavedVariables: ForeverBGDB
 ## IconTexture: Interface\Icons\INV_BannerPVP_01
+## AddonCompartmentFunc: ForeverBG_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: ForeverBG_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: ForeverBG_OnAddonCompartmentLeave
 ## X-Category: Battlegrounds/PvP
 ## X-License: MIT
 ## X-Website: https://github.com/vanities/ForeverBG
@@ -19,3 +22,4 @@ Rep.lua
 Panel.lua
 Battlegrounds.lua
 Options.lua
+MinimapButton.lua

@@ -19,7 +19,7 @@ ns.DEFAULTS = {
   queue = true, start = true, caps = true, rez = true, capWarn = true, rezWaves = true, bodyRez = true, flag = true, flagDrop = true, avbuff = true, estimate = true,
   queueSoundMaster = true,
   -- win math panel
-  panel = true, panelLocked = false, panelScale = 1, clock = true, repReport = true, repPanel = true, legacyRep = "auto",
+  panel = true, panelLocked = false, panelScale = 1, clock = true, repReport = true, repPanel = true, legacyRep = "auto", minimap = true, minimapAngle = 200,
   -- alerts
   alerts = true, sounds = true,
 }
@@ -217,6 +217,10 @@ SlashCmdList.FOREVERBG = function(msg)
   elseif msg == "dump" then
     ns.db.dump = { t = time and time() or 0, zone = ns.zoneID, widgets = ns.readWidgets() }
     ns.say("saved " .. #ns.db.dump.widgets .. " widgets (written to SavedVariables on /reload or logout)")
+  elseif msg == "minimap" then
+    ns.db.minimap = not ns.db.minimap
+    if ns.Minimap then ns.Minimap.create(); ns.Minimap.apply() end
+    ns.say("minimap button " .. (ns.db.minimap and "shown" or "hidden"))
   elseif msg == "rep" then
     if ns.RepTrack then ns.RepTrack.report() end
   elseif msg == "reset" then
@@ -225,6 +229,6 @@ SlashCmdList.FOREVERBG = function(msg)
     if ns.Panel then ns.Panel.applySettings() end
     ns.say("settings reset")
   else
-    ns.say("/fbg  options | /fbg rep (games to exalted) | lock | unlock | test | reset | dump")
+    ns.say("/fbg  options | /fbg rep (games to exalted) | minimap | lock | unlock | test | reset | dump")
   end
 end

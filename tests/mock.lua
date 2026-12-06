@@ -120,6 +120,8 @@ function PlaySound() M.world.sounds = M.world.sounds + 1 end
 function print(...) M.printed[#M.printed + 1] = table.concat({ ... }, " ") end
 UIParent = obj("Frame")
 GameTooltip = obj("GameTooltip")
+Minimap = obj("Minimap")
+function GetCursorPosition() return 0, 0 end
 STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"
 SlashCmdList = {}
 UISpecialFrames = {}

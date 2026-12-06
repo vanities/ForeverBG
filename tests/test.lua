@@ -593,6 +593,27 @@ test("stats tab: record, rep bar, games left, marks", function()
   SlashCmdList.FOREVERBG(""); ForeverBGOptions.select(4)
   M.world.rep, M.world.items = nil, nil
 end)
+test("minimap button: opens settings / stats, hides from settings or /fbg minimap; addon menu entry works", function()
+  local ns = M.boot()
+  M.fire("PLAYER_LOGIN")
+  local b = ForeverBGMinimapButton; ok(b and b.shown, "button shown")
+  b.scripts.OnClick(b, "LeftButton"); ok(ForeverBGOptions.shown, "left-click opens settings")
+  b.scripts.OnClick(b, "LeftButton"); ok(not ForeverBGOptions.shown, "and closes them")
+  b.scripts.OnClick(b, "RightButton"); ok(ForeverBGOptions.shown); eq(ForeverBGOptions.pages[ForeverBGOptions.current].title, "Stats")
+  local lines = {}
+  GameTooltip.AddLine = function(_, t) lines[#lines + 1] = t end
+  GameTooltip.AddDoubleLine = function(_, a, c) lines[#lines + 1] = a .. " " .. c end
+  M.world.rep = { [889] = 41000 }
+  b.scripts.OnEnter(b)
+  local all = table.concat(lines, "\n")
+  ok(all:find("Bonus week") and all:find("Warsong Gulch |cff9e998fExalted in|r 6 wins", 1, true), all)
+  GameTooltip.AddLine, GameTooltip.AddDoubleLine = nil, nil
+  SlashCmdList.FOREVERBG("minimap"); ok(not b.shown, "/fbg minimap hides it"); eq(ns.db.minimap, false)
+  SlashCmdList.FOREVERBG("minimap"); ok(b.shown)
+  ForeverBGOptions:Hide()
+  ForeverBG_OnAddonCompartmentClick("ForeverBG", "LeftButton"); ok(ForeverBGOptions.shown, "addon menu opens settings")
+  M.world.rep = nil
+end)
 test("slash: lock, unlock, test, reset, dump", function()
   local ns = M.boot()
   SlashCmdList.FOREVERBG("lock"); eq(ns.db.locked, true)

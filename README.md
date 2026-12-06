@@ -35,6 +35,7 @@ Shift-click a bar to post its time to /say, Ctrl-click to battleground chat (lik
 | `/fbg lock` / `unlock` | lock or move the bars and panel |
 | `/fbg test` | show sample bars and panel |
 | `/fbg rep` | games (wins / losses) and marks left to exalted |
+| `/fbg minimap` | show / hide the minimap button |
 | `/fbg reset` | reset all settings |
 | `/fbg dump` | save the current score widgets (for bug reports) |
 
