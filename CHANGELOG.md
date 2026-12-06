@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- Settings window redesigned: sidebar with icons, page header with the bonus week, settings grouped in cards,
+  sliders with a gold fill. Stats: one card per battleground with its icon, a standing-colored bar and the wins
+  left as a big number. Calculator: inputs card and a results card with the big answer.
+
 ## v1.2.8
 - Minimap button: left-click opens the settings, right-click the Stats tab, hover for the bonus week and wins
   to exalted; drag it around the minimap. Hide it on the Panel tab or with `/fbg minimap`.

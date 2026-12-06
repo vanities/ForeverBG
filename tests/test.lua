@@ -379,7 +379,7 @@ test("bar clicks like Capping: Shift = /say, Ctrl = battleground chat; plain cli
   C_ChatInfo = nil
   -- settings: step Ctrl through battleground chat -> nothing
   SlashCmdList.FOREVERBG("")
-  local cy = ForeverBGOptions.controls.clickCtrl; eq(cy.text, "battleground chat")
+  local cy = ForeverBGOptions.controls.clickCtrl.button; eq(cy.text, "battleground chat")
   cy.scripts.OnClick(cy); eq(ns.db.clickCtrl, "NONE"); eq(cy.text, "nothing")
   b.scripts.OnMouseUp(b, "LeftButton"); eq(#M.world.sent, 2, "Ctrl set to nothing still posted")
   IsControlKeyDown = nil; ForeverBGOptions:Hide()
