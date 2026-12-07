@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.2.10
 - Turn-ins are now counted as marks: a win gives 3 marks and a loss 1 (measured from your bags before and after
   each game), and 3 marks turn in for 100 rep (measured at your turn-ins). Before, it counted +100 per 3 wins,
   a third of what a win's marks are worth, so games left came out too high.
