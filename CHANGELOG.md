@@ -1,7 +1,10 @@
 # Changelog
 
 ## Unreleased
-- Calculator: "Marks you hold" is its own (editable) row, "Rep to exalted" is your real number, and the result
+- Turn-ins are now counted as marks: a win gives 3 marks and a loss 1 (measured from your bags before and after
+  each game), and 3 marks turn in for 100 rep (measured at your turn-ins). Before, it counted +100 per 3 wins,
+  a third of what a win's marks are worth, so games left came out too high.
+- Calculator: marks per win / loss and rep per mark are editable; "Marks you hold" is its own (editable) row, "Rep to exalted" is your real number, and the result
   shows where the rep comes from: games, turn-ins and the marks you hold.
 
 ## v1.2.9

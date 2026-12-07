@@ -97,6 +97,7 @@ local function stats(bg)
   local st = ns.db.rep[bg]
   if not st then st = { v = 2 }; ns.db.rep[bg] = st end
   st.win, st.loss, st.bwin, st.bloss = st.win or {}, st.loss or {}, st.bwin or {}, st.bloss or {}
+  st.mw, st.ml = st.mw or {}, st.ml or {}      -- marks gained per win / per loss
   if not st.v then
     -- v1.2.5 didn't tell bonus weeks apart; it only ran during a Warsong Gulch week, so those games were bonus games
     if bg == "Warsong Gulch" then st.bwin, st.bloss, st.win, st.loss = st.win, st.loss, {}, {} end
@@ -134,8 +135,10 @@ R.ASSUME = {
   ["Alterac Valley"]    = { win = 400, loss = 150 },
 }
 R.BONUS_ASSUME = 1.5
--- the quest turn-in: every 3 wins -> +100 rep (repeatable unless set to once a week in the Calculator tab)
-R.TURNIN = { every = 3, rep = 100, weekly = false }
+-- Marks: a game gives marks (3 for a win, 1 for a loss to start with; measured from your bags before and after each
+-- game), and turning 3 in gives 100 rep (rep per mark measured at your turn-ins).
+R.MARKS = { win = 3, loss = 1 }
+R.MARK_REP = 100 / 3
 
 -- Legacy talent: +x% reputation. Read from the legacy talent trees (Professions / Adventure / Progression): a learned
 -- node whose name or description mentions reputation, and the percent in it. Settings: auto (this), on (+10%), off.
@@ -205,12 +208,22 @@ function R.rates(bg, bonus)
   return a.win * k, a.loss * k, 0, 0, "assumed"
 end
 
--- the turn-in settings for bg (Calculator tab overrides, else R.TURNIN), and the rep it adds per win
+-- marks per win / loss and rep per mark for bg (Calculator edits, else measured, else R.MARKS / R.MARK_REP), and the
+-- rep that adds to a win and to a loss
 function R.turnin(bg)
+  local b = R.BG[bg]
   local c = ns.db and ns.db.calc and ns.db.calc[bg] or {}
-  local t = { every = c.every or R.TURNIN.every, rep = c.turnRep or math.floor(R.TURNIN.rep * R.legacy() + 0.5), weekly = c.weekly }
-  if t.weekly == nil then t.weekly = R.TURNIN.weekly end
-  t.perWin = (not t.weekly and t.every > 0) and t.rep / t.every or 0
+  local st = stats(bg)
+  local t = {}
+  if not (b and b.mark) then
+    t.marksWin, t.marksLoss, t.perMark = 0, 0, 0
+  else
+    t.marksWin = c.marksWin or avg(st.mw) or R.MARKS.win
+    t.marksLoss = c.marksLoss or avg(st.ml) or R.MARKS.loss
+    t.perMark = c.perMark or st.perMark or R.MARK_REP * R.legacy()
+    t.measured = (#st.mw + #st.ml > 0) and st.perMark ~= nil
+  end
+  t.perWin, t.perLoss = t.marksWin * t.perMark, t.marksLoss * t.perMark
   return t
 end
 
@@ -219,9 +232,7 @@ function R.marksRep(bg)
   local n = R.marks(bg)
   if n <= 0 then return 0 end
   local st = stats(bg)
-  local t = R.turnin(bg)
-  local per = st.perMark or (t.every > 0 and t.rep / t.every) or 0
-  return n * per
+  return n * R.turnin(bg).perMark
 end
 -- rep still to earn by playing: to exalted, minus what your marks will bring
 function R.toEarn(bg, s) return math.max(0, R.EXALTED - s - R.marksRep(bg)) end
@@ -233,26 +244,20 @@ function R.calc(p)
   local fromMarks = math.max(0, (p.marks or 0) * (p.perMark or 0))
   local left = p.left - fromMarks
   local out = { games = 0, wins = 0, days = 0, fromMarks = math.min(fromMarks, math.max(0, p.left)), fromGames = 0, fromTurnins = 0 }
-  local turnPerWin = (not p.weekly and p.every > 0) and p.turnRep / p.every or 0
+  local turnWin, turnLoss = p.marksWin * p.perMark, p.marksLoss * p.perMark
   local function g(rep) return rep > 0 and math.ceil(math.max(0, left) / rep) or nil end
-  out.allWinsBonus, out.allWinsNormal = g(p.winB + turnPerWin), g(p.winN + turnPerWin)
-  local perGameB = p.wr * (p.winB + turnPerWin) + (1 - p.wr) * p.lossB
+  out.allWinsBonus, out.allWinsNormal = g(p.winB + turnWin), g(p.winN + turnWin)
+  local perGameB = p.wr * (p.winB + turnWin) + (1 - p.wr) * (p.lossB + turnLoss)
   out.onlyBonusGames = perGameB > 0 and math.ceil(math.max(0, left) / perGameB) or nil
   if left <= 0 then out.reached = true; return out end
   if p.perDay <= 0 then return out end
-  local weekWins, weekStart = 0, nil
   for d = 0, (p.maxDays or 730) - 1 do
-    local t = p.t0 + d * 86400
-    local bonus = p.bonusAt(t)
-    local ws = p.weekOf and p.weekOf(t) or math.floor(d / 7)
-    if ws ~= weekStart then weekStart, weekWins = ws, 0 end
+    local bonus = p.bonusAt(p.t0 + d * 86400)
     for _ = 1, p.perDay do
       local win = p.wr
       local game = win * (bonus and p.winB or p.winN) + (1 - win) * (bonus and p.lossB or p.lossN)
-      local turn = win * turnPerWin
+      local turn = win * turnWin + (1 - win) * turnLoss
       out.games, out.wins = out.games + 1, out.wins + win
-      weekWins = weekWins + win
-      if p.weekly and p.every > 0 and weekWins >= p.every and weekWins - win < p.every then turn = turn + p.turnRep end
       out.fromGames, out.fromTurnins = out.fromGames + game, out.fromTurnins + turn
       left = left - game - turn
       if left <= 0 then
@@ -268,7 +273,7 @@ function R.calc(p)
 end
 
 -- the Calculator tab's inputs for bg: your own numbers (or the assumptions), with the tab's edits on top
-R.CALC_FIELDS = { "left", "marks", "winB", "winN", "lossB", "lossN", "wrPct", "perDay", "every", "turnRep" }
+R.CALC_FIELDS = { "left", "marks", "winB", "winN", "lossB", "lossN", "wrPct", "perDay", "marksWin", "marksLoss", "perMark" }
 function R.calcInputs(bg)
   local c = ns.db.calc and ns.db.calc[bg] or {}
   local s = R.standing(R.faction(bg))
@@ -283,15 +288,13 @@ function R.calcInputs(bg)
     marks = R.marks(bg),
     winB = wb or 0, winN = wn or 0, lossB = lb or 0, lossN = ln or 0,
     wrPct = (W + L > 0) and math.floor(W / (W + L) * 100 + 0.5) or 50,
-    perDay = 10, every = t.every, turnRep = t.rep,
+    perDay = 10, marksWin = t.marksWin, marksLoss = t.marksLoss, perMark = t.perMark,
   }
-  local out = { weekly = t.weekly, auto = {} }
+  local out = { auto = {} }
   for _, k in ipairs(R.CALC_FIELDS) do
     out[k] = c[k] or d[k]
     out.auto[k] = c[k] == nil
   end
-  -- a mark is worth what you measured at a turn-in, else the turn-in's rep / its wins
-  out.perMark = st.perMark or (out.every > 0 and out.turnRep / out.every) or 0
   out.marksRep = out.marks * out.perMark
   return out
 end
@@ -303,7 +306,7 @@ function R.calcFor(bg)
   local r = R.calc({
     left = i.left, marks = i.marks, perMark = i.perMark,
     winB = i.winB, winN = i.winN, lossB = i.lossB, lossN = i.lossN, wr = math.max(0, math.min(100, i.wrPct)) / 100,
-    perDay = math.floor(i.perDay), every = i.every, turnRep = i.turnRep, weekly = i.weekly,
+    perDay = math.floor(i.perDay), marksWin = i.marksWin, marksLoss = i.marksLoss,
     t0 = now(), weekOf = weekOf, bonusAt = function(t) return R.weekBG(weekOf(t)) == bg end,
   })
   return r, i
@@ -314,7 +317,7 @@ function R.enter(m)
   R.game = nil
   local bg = m and m.name
   if not (bg and R.BG[bg]) then return end
-  local g = { bg = bg, bonus = R.weekBG(0) == bg }
+  local g = { bg = bg, bonus = R.weekBG(0) == bg, marks0 = R.BG[bg].mark and R.marks(bg) }
   local fid = R.faction(bg)
   if fid then
     g.fid, g.start = fid, R.standing(fid)
@@ -358,6 +361,10 @@ function R.leave()
   if gain < 0 then return end
   local st = stats(g.bg)
   push(st[(g.bonus and "b" or "") .. (g.won and "win" or "loss")], gain)
+  if g.marks0 then
+    local dm = R.marks(g.bg) - g.marks0
+    if dm >= 0 and dm <= 10 then push(st[g.won and "mw" or "ml"], dm) end
+  end
   if g.won then st.wins = (st.wins or 0) + 1 else st.losses = (st.losses or 0) + 1 end
   R.save()
   local o = ns.Options and ns.Options.frame
@@ -412,8 +419,9 @@ local function day(t) return date and date("%a %b %d", t) or "" end
 -- "12 wins or 31 losses (~18 games at your 55% win rate)" for `left` rep; nil when nothing is measured yet
 function R.gamesText(bg, left, bonus)
   local w, l, nw, nl = R.rates(bg, bonus)
-  local tp = R.turnin(bg).perWin
-  local gw, gl = games(left, w and (w + tp)), games(left, l)
+  local t = R.turnin(bg)
+  local tp, tl = t.perWin, t.perLoss
+  local gw, gl = games(left, w and (w + tp)), games(left, l and (l + tl))
   local parts = {}
   if gw then parts[#parts + 1] = gw .. " wins" end
   if gl then parts[#parts + 1] = gl .. " losses" end
@@ -421,7 +429,7 @@ function R.gamesText(bg, left, bonus)
   local txt = table.concat(parts, " or ")
   if w and l and nw + nl >= 4 then
     local wr = nw / (nw + nl)
-    local g = games(left, wr * (w + tp) + (1 - wr) * l)
+    local g = games(left, wr * (w + tp) + (1 - wr) * (l + tl))
     if g then txt = txt .. string.format(" (~%d games at your %d%% win rate)", g, math.floor(wr * 100 + 0.5)) end
   end
   return txt

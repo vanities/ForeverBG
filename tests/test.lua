@@ -186,7 +186,7 @@ test("match clock: the game's own timer, else since the battle began; off in set
 end)
 test("games to exalted: rep per win / loss measured per game, marks learned from a turn-in", function()
   local ns = M.boot()
-  ns.RepTrack.TURNIN.rep = 0   -- numbers below are without the quest turn-in
+  ns.RepTrack.MARKS = { win = 0, loss = 0 }   -- numbers below are without mark turn-ins
   local WSG = { "Warsong Gulch", "pvp", 0, "", 20, 0, false, 489 }
   local OUT = { "Orgrimmar", "none", 0, "", 0, 0, false, 1 }
   M.world.rep = { [889] = 30000 }; M.world.map = 1460
@@ -481,7 +481,7 @@ test("rep: bonus and normal weeks both shown; the missing one scaled by the bonu
     ["Warsong Gulch"] = { v = 2, bwin = { 150 }, win = { 100 } },          -- bonus pays 1.5x here
     ["Arathi Basin"]  = { v = 2, win = { 200, 200 }, loss = { 80 } },     -- never played in a bonus week
   } })
-  ns.RepTrack.TURNIN.rep = 0   -- numbers below are without the quest turn-in
+  ns.RepTrack.MARKS = { win = 0, loss = 0 }   -- numbers below are without mark turn-ins
   local RT = ns.RepTrack
   eq(RT.bonusRatio(), 1.5)
   local w, l, _, _, how = RT.rates("Arathi Basin", true)
@@ -496,30 +496,38 @@ test("rep: bonus and normal weeks both shown; the missing one scaled by the bonu
   ok(RT.line("Warsong Gulch"):find("normal weeks: 2 wins"), RT.line("Warsong Gulch"))
   M.world.rep = nil
 end)
-test("turn-in (every 3 wins -> +100) counts toward games left; calculator walks the real rotation", function()
+test("marks: 3 a win / 1 a loss at 100 rep per 3, measured per game; calculator walks the real rotation", function()
   local ns = M.boot({ rep = { ["Warsong Gulch"] = { v = 2, bwin = { 150 }, bloss = { 0 }, win = { 100 }, loss = { 0 } } } })
   local RT = ns.RepTrack
   M.world.rep = { [889] = 42000 - 1000 }
-  eq(RT.turnin("Warsong Gulch").perWin, 100 / 3)
-  -- bonus week (mock clock): 150 + 33.3 a win -> 6 wins
-  ok(RT.line("Warsong Gulch"):find("1000 to exalted %- 6 wins"), RT.line("Warsong Gulch"))
-  ns.db.calc = { ["Warsong Gulch"] = { weekly = true } }
-  ok(RT.line("Warsong Gulch"):find("1000 to exalted %- 7 wins"), "once a week: not per win")
+  local t = RT.turnin("Warsong Gulch")
+  eq(t.marksWin, 3); eq(t.marksLoss, 1); eq(t.perWin, 100); eq(t.perLoss, 100 / 3)
+  -- bonus week (mock clock): 150 + 100 a win -> 4 wins; 0 + 33.3 a loss -> 30 losses
+  ok(RT.line("Warsong Gulch"):find("1000 to exalted %- 4 wins or 30 losses"), RT.line("Warsong Gulch"))
+  ns.db.calc = { ["Warsong Gulch"] = { marksWin = 1 } }
+  ok(RT.line("Warsong Gulch"):find("1000 to exalted %- 6 wins"), "your own marks per win: " .. RT.line("Warsong Gulch"))
+  ns.db.calc = nil
+  -- marks per game are measured: a win that gave 2 marks
+  M.world.items = { [20558] = 5 }; M.world.map = 1460
+  M.world.instance = { "Warsong Gulch", "pvp", 0, "", 20, 0, false, 489 }; M.fire("PLAYER_ENTERING_WORLD")
+  M.world.items[20558] = 7; M.world.winner = 0; M.advance(2.1); M.world.winner = nil
+  M.world.instance = { "Orgrimmar", "none", 0, "", 0, 0, false, 1 }; M.fire("PLAYER_ENTERING_WORLD")
+  eq(RT.stats("Warsong Gulch").mw[1], 2); eq(RT.turnin("Warsong Gulch").marksWin, 2)
+  M.world.items = nil
   -- calculator: 4 bonus days then normal, 10 games a day, 50% wins
-  local t0 = 0
   local function p(over)
-    local q = { left = 10000, winB = 150, winN = 100, lossB = 0, lossN = 0, wr = 0.5, perDay = 10, every = 3, turnRep = 100,
-                weekly = false, t0 = t0, bonusAt = function(t) return t < 4 * 86400 end, weekOf = function(t) return math.floor(t / (7 * 86400)) end }
+    local q = { left = 10000, winB = 150, winN = 100, lossB = 0, lossN = 0, wr = 0.5, perDay = 10, marksWin = 3, marksLoss = 1,
+                perMark = 100 / 3, t0 = 0, bonusAt = function(t) return t < 4 * 86400 end }
     for k, v in pairs(over or {}) do q[k] = v end
     return q
   end
   local r = RT.calc(p())
-  -- days 1-4: 10 games * 0.5 * (150 + 33.3) = 916.7 a day = 3667; then 10 * 0.5 * 133.3 = 666.7 a day -> 10 more days
-  eq(r.reached, true); eq(r.days, 14); eq(r.games, 135)
-  eq(r.allWinsBonus, 55); eq(r.allWinsNormal, 75)
-  eq(r.onlyBonusGames, 110)
-  local wk = RT.calc(p({ weekly = true }))
-  ok(wk.days > r.days, "weekly turn-in is slower: " .. wk.days)
+  -- a game: 0.5 * (150 + 100) + 0.5 * 33.3 = 141.7 bonus, 0.5 * 200 + 16.7 = 116.7 normal
+  -- days 1-4: 40 games = 5667; 4333 left at 116.7 -> 38 more games
+  eq(r.reached, true); eq(r.games, 78); eq(r.days, 8)
+  eq(r.allWinsBonus, 40); eq(r.allWinsNormal, 50); eq(r.onlyBonusGames, 71)
+  ok(math.abs(r.fromGames + r.fromTurnins - 10000) < 150, "adds up")
+  ok(r.fromTurnins > 2500, "marks give a good part of it: " .. r.fromTurnins)
   eq(RT.calc(p({ perDay = 0 })).reached, nil)
   eq(RT.calc(p({ left = 0 })).reached, true)
   M.world.rep = nil
@@ -532,14 +540,14 @@ test("calculator tab: your numbers by default, edits stick, results follow", fun
   local c = f.calc
   eq(c.bg, "Warsong Gulch", "starts on the bonus-week battleground")
   local i = ns.RepTrack.calcInputs("Warsong Gulch")
-  eq(i.winB, 135, "assumed bonus win"); eq(i.winN, 90); eq(i.left, 1000); eq(i.every, 3); eq(i.turnRep, 100); ok(i.auto.winB)
-  -- 1000 rep, 50% of 10 a day at (135 + 33.3) a win: done on day 2
-  local r = ns.RepTrack.calcFor("Warsong Gulch"); eq(r.reached, true); eq(r.days, 2)
+  eq(i.winB, 135, "assumed bonus win"); eq(i.winN, 90); eq(i.left, 1000); eq(i.marksWin, 3); eq(i.marksLoss, 1); ok(i.auto.winB)
+  -- 1000 rep, 10 a day, half won at 135 + 100: done on day 1
+  local r = ns.RepTrack.calcFor("Warsong Gulch"); eq(r.reached, true); eq(r.days, 1)
   -- type 100% win rate into its box and press Enter
   local box = c.boxes.wrPct; box:SetText("100"); box.scripts.OnEnterPressed(box)
   eq(ns.db.calc["Warsong Gulch"].wrPct, 100)
   eq(ns.RepTrack.calcInputs("Warsong Gulch").auto.wrPct, false)
-  eq(ns.RepTrack.calcFor("Warsong Gulch").days, 1)
+  eq(ns.RepTrack.calcFor("Warsong Gulch").games, 5, "all won: 1000 / 235")
   eq(c.boxes.left:GetText(), "1000"); box:SetText("abc"); box.scripts.OnEnterPressed(box); eq(ns.db.calc["Warsong Gulch"].wrPct, 100, "junk ignored")
   -- marks you hold count, and the rep is split into games / turn-ins / marks
   M.world.items = { [20558] = 6 }
@@ -570,28 +578,28 @@ test("legacy +10% rep: found in the legacy trees (auto), or forced on / off; pan
               GetSpellDescription = function(id) return id == 20 and "Reputation gains increased by 10%." or "Run faster." end }
   eq(RT.detectLegacy(), 10)
   eq(RT.legacy(), 1.1); eq(select(2, RT.legacy()), "detected")
-  eq(math.floor(RT.rates("Arathi Basin", false) + 0.5), 110, "assumption x1.1"); eq(RT.turnin("Arathi Basin").rep, 110)
+  eq(math.floor(RT.rates("Arathi Basin", false) + 0.5), 110, "assumption x1.1"); eq(math.floor(RT.turnin("Arathi Basin").perMark * 3 + 0.5), 110)
   learned = false; eq(RT.detectLegacy(), 0)
   RT.legacyPct = nil; eq(RT.legacy(), 1); eq(select(2, RT.legacy()), "none")
   ns.db.legacyRep = "on"; eq(RT.legacy(), 1.1)
   ns.db.legacyRep = "off"; learned = true; eq(RT.legacy(), 1)
   C_Traits, C_Spell = nil, nil; ns.db.legacyRep = "auto"; RT.legacyPct = nil
   eq(RT.detectLegacy(), nil, "can't read: no bonus"); eq(RT.legacy(), 1); eq(select(2, RT.legacy()), "not readable")
-  -- in Warsong Gulch (bonus week on the mock clock): 1000 rep left at 135 + 33.3 a win -> 6 wins
+  -- in Warsong Gulch (bonus week on the mock clock): 1000 rep left at 135 + 3 marks (100) a win -> 5 wins
   M.world.rep = { [889] = 41000 }; M.world.map = 1460
   M.world.instance = { "Warsong Gulch", "pvp", 0, "", 20, 0, false, 489 }
   M.world.widgets = { [1891] = { text = "0/3" }, [1892] = { text = "1/3" } }
   M.fire("PLAYER_ENTERING_WORLD"); M.advance(1.1)
   local found
   for i = 1, 4 do local t = ns.Panel.text(i); if t and t:find("Exalted in") then found = t end end
-  ok(found and found:find("6 wins") and found:find("bonus week"), tostring(found))
+  ok(found and found:find("5 wins") and found:find("bonus week"), tostring(found))
   ns.db.repPanel = false; ns.Panel.repAt = nil; M.advance(1.1)
   for i = 1, 4 do ok(not (ns.Panel.text(i) or ""):find("Exalted in"), "off in settings") end
   M.world.rep, M.world.widgets = nil, {}
 end)
 test("stats tab: record, rep bar, games left, marks", function()
   local ns = M.boot()
-  ns.RepTrack.TURNIN.rep = 0   -- numbers below are without the quest turn-in
+  ns.RepTrack.MARKS = { win = 0, loss = 0 }   -- numbers below are without mark turn-ins
   M.world.rep = { [889] = 32800 }; M.world.items = { [20558] = 4 }
   ns.db.rep = { ["Warsong Gulch"] = { v = 2, bwin = { 1000, 1000 }, bloss = { 400, 400 }, wins = 7, losses = 3, perMark = 50 } }
   local d = ns.RepTrack.summary("Warsong Gulch")
@@ -616,7 +624,7 @@ test("minimap button: opens settings / stats, hides from settings or /fbg minima
   M.world.rep = { [889] = 41000 }
   b.scripts.OnEnter(b)
   local all = table.concat(lines, "\n")
-  ok(all:find("Bonus week") and all:find("Warsong Gulch |cff9e998fExalted in|r 6 wins", 1, true), all)
+  ok(all:find("Bonus week") and all:find("Warsong Gulch |cff9e998fExalted in|r 5 wins", 1, true), all)
   GameTooltip.AddLine, GameTooltip.AddDoubleLine = nil, nil
   SlashCmdList.FOREVERBG("minimap"); ok(not b.shown, "/fbg minimap hides it"); eq(ns.db.minimap, false)
   SlashCmdList.FOREVERBG("minimap"); ok(b.shown)

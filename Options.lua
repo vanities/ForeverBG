@@ -307,7 +307,7 @@ local function stats(parent)
       elseif s then
         local bonus = RT.weekBG(0) == bg
         local w = RT.rates(bg, bonus)
-        local per = w and (w + RT.turnin(bg).perWin)
+        local per = w and (w + RT.turnin(bg).perWin)   -- the game's rep + the marks it gives, turned in
         local g = per and per > 0 and math.ceil(RT.toEarn(bg, s) / per)
         if g then big, bigSub = tostring(g), "wins to exalted" .. (bonus and " (bonus week)" or "") end
       end
@@ -380,16 +380,9 @@ local function calc(parent)
   row("Win rate %", { "wrPct" })
   row("Games a day", { "perDay" })
   line(L, y - 2); y = y - 12
-  row("Turn-in: wins", { "every" })
-  row("Turn-in: rep", { "turnRep" })
-  local weeklyL = L:CreateFontString(nil, "OVERLAY", "GameFontHighlight"); weeklyL:SetPoint("TOPLEFT", 12, y - 4); weeklyL:SetText("Turn-in repeats")
-  local weekly = CreateFrame("Button", nil, L, hasTemplate("UIPanelButtonTemplate") and "UIPanelButtonTemplate" or nil)
-  weekly:SetSize(134, 22); weekly:SetPoint("TOPLEFT", BX1 - 2, y)
-  weekly:SetScript("OnClick", function()
-    local i = RT.calcInputs(holder.bg)
-    setField("weekly", not i.weekly); holder.refresh()
-  end)
-  y = y - 34
+  row("Marks per win / loss", { "marksWin", "marksLoss" })
+  row("Rep per mark", { "perMark" })
+  y = y - 8
   local reset = CreateFrame("Button", nil, L, hasTemplate("UIPanelButtonTemplate") and "UIPanelButtonTemplate" or nil)
   reset:SetSize(CARD_W - 24, 22); reset:SetPoint("TOPLEFT", 12, y)
   if reset.SetText then reset:SetText("Use my numbers") end
@@ -430,9 +423,8 @@ local function calc(parent)
       e:SetText(k == "left" and num(v) or tostring(math.floor(v * 10 + 0.5) / 10))
       if e.SetTextColor then if i.auto[k] then e:SetTextColor(0.75, 0.75, 0.75) else e:SetTextColor(1, 0.82, 0) end end
     end
-    if weekly.SetText then weekly:SetText(i.weekly and "once a week" or "every time") end
     local how = select(5, RT.rates(holder.bg, RT.weekBG(0) == holder.bg))
-    src:SetText("Grey = your numbers (" .. (how or "none yet") .. "), gold = your edits. A mark is worth +" .. (math.floor(i.perMark * 10 + 0.5) / 10) .. " rep.")
+    src:SetText("Grey = your numbers (" .. (how or "none yet") .. "), gold = your edits. Marks per game are measured from your bags; until then 3 a win, 1 a loss.")
     local nextB = RT.nextBonus(holder.bg)
     for k = 1, #res do res[k]:SetText("") end
     if i.left <= 0 then big:SetText("|cff33ccffDone|r"); when:SetText("already exalted"); return end
@@ -451,8 +443,8 @@ local function calc(parent)
     res[6]:SetText(string.format("   |cffffd100%s|r wins in normal weeks", r.allWinsNormal and num(r.allWinsNormal) or "?"))
     res[8]:SetText(string.format("Rep from |cffffd100+%s|r games, |cffffd100+%s|r turn-ins", num(r.fromGames), num(r.fromTurnins)))
     res[9]:SetText(string.format("   and |cffffd100+%s|r from the %d marks you hold", num(r.fromMarks), i.marks))
-    res[7]:SetText(i.weekly and string.format("|cff9e998fTurn-in: +%d once a week after %d wins|r", i.turnRep, i.every)
-                   or string.format("|cff9e998fTurn-in: +%d every %d wins (+%s a win)|r", i.turnRep, i.every, num(i.every > 0 and i.turnRep / i.every or 0)))
+    res[7]:SetText(string.format("|cff9e998fMarks: %s a win, %s a loss, +%s rep each|r", tostring(i.marksWin), tostring(i.marksLoss),
+      tostring(math.floor(i.perMark * 10 + 0.5) / 10)))
   end
   return holder, H
 end
