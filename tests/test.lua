@@ -333,6 +333,30 @@ test("rez waves in Warsong Gulch: one shared bar for both sides, not in Arathi B
   local n = 0; for _ in pairs(ns.Rez.waves) do n = n + 1 end
   eq(n, 1, "only our own graveyard in Arathi Basin")
 end)
+test("rez waves in Warsong Gulch: the shared cycle runs from the gates opening, before anyone dies", function()
+  local ns = M.boot()
+  M.world.instance = { "Warsong Gulch", "pvp", 0, "", 20, 0, false, 489 }; M.world.map = 1460
+  M.fire("PLAYER_ENTERING_WORLD")
+  M.fire("START_TIMER", 0, 60, 120); M.advance(30)
+  eq(ns.Bars.get("wave:both sides"), nil, "no rez bar before the gates open")
+  M.advance(30 + 15)                                       -- 15 s after the gates open
+  local left = ns.Bars.remaining("wave:both sides")
+  ok(left and math.abs(left - 15) < 0.6, "first wave 30 s after the gates: " .. tostring(left))
+  M.advance(20)                                            -- 35 s in: next wave at 60
+  ok(math.abs(ns.Bars.remaining("wave:both sides") - 25) < 0.6, "loops every 30 s")
+  -- a death reading replaces it
+  M.world.dead, M.world.healer = true, 7; M.fire("AREA_SPIRIT_HEALER_IN_RANGE")
+  M.world.dead, M.world.healer = false, 0; M.advance(7.5); M.fire("PLAYER_UNGHOST")
+  local log = ns.db.rezLog
+  ok(log and log[#log]:find("Warsong Gulch countdown=42.5"), "rez logged: " .. tostring(log and log[#log]))
+  -- after a /reload mid-game: no countdown seen, the game's match clock still places it
+  ns = M.boot(); M.world.matchTime = 50
+  M.world.instance = { "Warsong Gulch", "pvp", 0, "", 20, 0, false, 489 }; M.world.map = 1460
+  M.fire("PLAYER_ENTERING_WORLD"); M.advance(0.5)
+  left = ns.Bars.remaining("wave:both sides")
+  ok(left and math.abs(left - 10) < 0.6, "from the match clock: " .. tostring(left))
+  M.world.matchTime = nil
+end)
 test("Warsong Gulch flag probe: logs each change of the flags on the map, once", function()
   local ns = M.boot()
   M.world.instance = { "Warsong Gulch", "pvp", 0, "", 20, 0, false, 489 }; M.world.map = 1460
@@ -582,6 +606,8 @@ test("legacy +10% rep: found in the legacy trees (auto), or forced on / off; pan
   learned = false; eq(RT.detectLegacy(), 0)
   RT.legacyPct = nil; eq(RT.legacy(), 1); eq(select(2, RT.legacy()), "none")
   ns.db.legacyRep = "on"; eq(RT.legacy(), 1.1)
+  ns.db.legacyPct = 15; eq(math.floor(RT.legacy() * 100 + 0.5), 115, "the Rep bonus slider sets the % when on")
+  ns.db.legacyPct = 10
   ns.db.legacyRep = "off"; learned = true; eq(RT.legacy(), 1)
   C_Traits, C_Spell = nil, nil; ns.db.legacyRep = "auto"; RT.legacyPct = nil
   eq(RT.detectLegacy(), nil, "can't read: no bonus"); eq(RT.legacy(), 1); eq(select(2, RT.legacy()), "not readable")

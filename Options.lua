@@ -14,6 +14,11 @@ local function applyAll()
   if ns.Minimap then ns.Minimap.apply() end
   if ns.Bars then ns.Bars.applySettings() end
   if ns.Panel then ns.Panel.applySettings() end
+  local f = O.frame
+  if f then   -- labels and numbers that depend on a setting (the legacy talent's %)
+    for _, c in ipairs(f.controls or {}) do if c.button and c.refresh then pcall(c.refresh) end end
+    if f.stats and f.stats.refresh then pcall(f.stats.refresh) end
+  end
 end
 
 -- ------------------------------------------------------------------ look
@@ -116,8 +121,9 @@ O.LAYOUT = {
         local pct = ns.RepTrack.legacyPct
         return how == "detected" and ("auto: +" .. pct .. "%") or how == "none" and "auto: none" or "auto: unreadable"
       end,
-      on = "on (+10%)", off = "off" } },
-  { "note", "+10% rep. Scales assumed numbers only; your own games already include it." },
+      on = function() return "on (+" .. ns.RepTrack.bonusPct() .. "%)" end, off = "off" } },
+  { "slider", "legacyPct", "Rep bonus % (when on)", 0, 50, 1 },
+  { "note", "Set it to your talent's %. Scales the assumed numbers and turn-ins; games you've played already include it." },
 
   { "tab", "Stats", "Interface\\Icons\\Spell_Holy_ChampionsBond", "Your record and how far each reputation is from exalted" },
   { "stats" },

@@ -141,7 +141,8 @@ R.MARKS = { win = 3, loss = 1 }
 R.MARK_REP = 100 / 3
 
 -- Legacy talent: +x% reputation. Read from the legacy talent trees (Professions / Adventure / Progression): a learned
--- node whose name or description mentions reputation, and the percent in it. Settings: auto (this), on (+10%), off.
+-- node whose name or description mentions reputation, and the percent in it. Settings: auto (this), on (+the
+-- "Rep bonus" slider, ns.db.legacyPct, default 10%), off.
 R.LEGACY_TREES = { 1187, 1188, 1189 }
 R.LEGACY_DEFAULT = 10
 function R.detectLegacy()
@@ -178,10 +179,15 @@ function R.detectLegacy()
   end
   return readable and 0 or nil       -- 0: trees read, no rep talent; nil: couldn't read them
 end
+-- the bonus % set by hand for "on"
+function R.bonusPct()
+  local p = ns.db and tonumber(ns.db.legacyPct)
+  return p or R.LEGACY_DEFAULT
+end
 -- the multiplier for numbers that aren't your own measured games (assumptions, the turn-in), and where it came from
 function R.legacy()
   local mode = ns.db and ns.db.legacyRep or "auto"
-  if mode == "on" then return 1 + R.LEGACY_DEFAULT / 100, "on" end
+  if mode == "on" then return 1 + R.bonusPct() / 100, "on" end
   if mode == "off" then return 1, "off" end
   if R.legacyPct == nil or (GetTime() - (R.legacyAt or -999)) > 60 then
     R.legacyPct, R.legacyAt = R.detectLegacy(), GetTime()

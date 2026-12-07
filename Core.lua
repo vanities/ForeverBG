@@ -19,7 +19,7 @@ ns.DEFAULTS = {
   queue = true, start = true, caps = true, rez = true, capWarn = true, rezWaves = true, bodyRez = true, flag = true, flagDrop = true, avbuff = true, estimate = true,
   queueSoundMaster = true,
   -- win math panel
-  panel = true, panelLocked = false, panelScale = 1, clock = true, repReport = true, repPanel = true, legacyRep = "auto", minimap = true, minimapAngle = 200,
+  panel = true, panelLocked = false, panelScale = 1, clock = true, repReport = true, repPanel = true, legacyRep = "auto", legacyPct = 10, minimap = true, minimapAngle = 200,
   -- alerts
   alerts = true, sounds = true,
 }

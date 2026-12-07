@@ -19,7 +19,7 @@ Timer bars:
 - battle start
 - base, tower and graveyard captures
 - spirit-healer resurrection wave
-- **rez waves at each graveyard** - "Enemy rez: Farm 0:12" / "Our rez: Stables", learned when you die there (and estimated when a base is capped); loops every 30 s. In Warsong Gulch both graveyards rez together, so it is one bar: "Rez: both sides"
+- **rez waves at each graveyard** - "Enemy rez: Farm 0:12" / "Our rez: Stables", learned when you die there (and estimated when a base is capped); loops every 30 s. In Warsong Gulch both graveyards rez together on a 30 s cycle from the gates opening, so it is one bar, up from the start: "Rez: both sides"
 - **body rez** - how long until you can rez at your corpse, and when a res offer runs out
 - flag respawn, and a 10 s return bar when a flag is dropped in Warsong Gulch
 - AV general buffs

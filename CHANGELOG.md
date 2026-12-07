@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.2.11
+- Warsong Gulch rez bar is up from the start: both graveyards rez on one 30 s cycle that starts when the gates
+  open (waves at 0:30, 1:00, ...), so the bar no longer waits for your first death. After a /reload mid-game it
+  uses the game's match clock. A death still gives the exact timing and replaces it.
+- Rez log: each time a spirit guide brings you back, the match time and what the bar said are saved
+  (ForeverBGDB.rezLog), to check the timing against real games.
+- Legacy talent: new "Rep bonus %" slider sets the % used when the talent is set to "on" (was fixed at 10%).
+
 ## v1.2.10
 - Turn-ins are now counted as marks: a win gives 3 marks and a loss 1 (measured from your bags before and after
   each game), and 3 marks turn in for 100 rep (measured at your turn-ins). Before, it counted +100 per 3 wins,

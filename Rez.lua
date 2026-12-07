@@ -3,7 +3,10 @@
 -- graveyard's cycle it keeps a repeating bar: "Enemy rez: Farm 0:12". A cycle is learned from
 --   * your own death (the game tells you the time until your guide's next wave),
 --   * a base being capped (the new spirit guide's first wave, estimated),
---   * in Warsong Gulch both graveyards rez together, so one bar covers both sides.
+--   * in Warsong Gulch both graveyards rez together, so one bar covers both sides, and the shared cycle runs from
+--     the gates opening (waves at 0:30, 1:00, ...): the bar is up from the start, before anyone dies.
+--     (How the server does it: one 30 s timer per battleground that starts when the gates open; everyone waiting
+--     comes back about half a second after each wave - see AzerothCore Battleground::_ProcessResurrect.)
 -- (Not the combat log: this client forbids addons from listening to it.)
 -- "Where" comes from the map: the graveyard (or base) closest to you, and who owns it.
 local _, ns = ...
@@ -70,6 +73,7 @@ function R.learn(secs, side, mine)
     name = (owner == "alliance" and "Alliance" or "Horde") .. " graveyard"
   end
   B.stop("wave:" .. name)
+  if mine then R.lastMine = name end
   R.waves[name] = { next = GetTime() + secs, owner = owner, mine = mine }
   R.update()
   return name
@@ -82,8 +86,21 @@ function R.label(name, w)
   return (w.owner == myside() and "Our rez: " or "Enemy rez: ") .. name .. est
 end
 
+-- Warsong Gulch before anyone has died: the shared cycle from the gates opening (the countdown's end when we saw it,
+-- else the game's match clock)
+function R.fromStart()
+  local z = ns.current
+  if not (z and z.rezSync) or R.waves[R.BOTH] then return end
+  local d
+  if ns.startsAt and GetTime() >= ns.startsAt then d = GetTime() - ns.startsAt
+  elseif ns.matchClock then d = ns.matchClock() end
+  if type(d) ~= "number" or d <= 0 then return end
+  R.waves[R.BOTH] = { next = GetTime() + (R.WAVE - d % R.WAVE), both = true, fromStart = true }
+end
+
 -- keep one looping bar per known graveyard
 function R.update()
+  R.fromStart()
   local on = ns.current and ns.db and ns.db.rezWaves
   local now = GetTime()
   local dead = UnitIsDeadOrGhost and UnitIsDeadOrGhost("player")
@@ -107,6 +124,7 @@ end
 function R.reset()
   for name in pairs(R.waves) do B.stop("wave:" .. name) end
   R.waves = {}
+  R.lastMine = nil
 end
 
 -- a base changing hands gets a new spirit guide with a new cycle: forget the old one.
@@ -136,6 +154,28 @@ end
 for _, e in ipairs({ "AREA_SPIRIT_HEALER_IN_RANGE", "PLAYER_DEAD" }) do
   ns.on(e, function() R.selfCheck() end)
 end
+
+-- rez log (ForeverBGDB.rezLog, last 40): each time a spirit guide brings you back, how far into the match that was
+-- (from the countdown and from the game's clock) and what the bar had left, so the timing can be checked against
+-- real games
+R.LOG_MAX = 40
+function R.logRez()
+  if not (ns.current and ns.db) then return end
+  local now = GetTime()
+  local w = R.waves[R.BOTH] or R.waves[R.lastMine or ""]
+  local fromCount = ns.startsAt and now - ns.startsAt
+  local clock
+  if C_PvP and C_PvP.GetActiveMatchDuration then
+    local ok, d = pcall(C_PvP.GetActiveMatchDuration); clock = ok and ns.safe(d) or nil
+  end
+  local function f(x) return type(x) == "number" and string.format("%.1f", x) or "-" end
+  local log = ns.db.rezLog or {}
+  ns.db.rezLog = log
+  log[#log + 1] = string.format("%s %s countdown=%s clock=%s barLeft=%s",
+    date and date("%m-%d %H:%M:%S") or "", ns.current.name or "?", f(fromCount), f(clock), f(w and (w.next - now)))
+  while #log > R.LOG_MAX do table.remove(log, 1) end
+end
+ns.on("PLAYER_UNGHOST", function() R.logRez() end)
 
 -- ---------------------------------------------------------------- body rez
 -- after a death the game makes you wait before you can rez at your corpse (longer after PvP deaths);
