@@ -115,15 +115,15 @@ O.LAYOUT = {
   { "check", "sounds", "Play a sound with it" },
   { "head", "Reputation" },
   { "check", "repReport", "After each game: rep gained, games left" },
-  { "cycle", "legacyRep", "Legacy talent", { "auto", "on", "off" }, {
+  { "cycle", "legacyRep", "Diplomat (legacy)", { "auto", "on", "off" }, {
       auto = function()
         local _, how = ns.RepTrack.legacy()
         local pct = ns.RepTrack.legacyPct
         return how == "detected" and ("auto: +" .. pct .. "%") or how == "none" and "auto: none" or "auto: unreadable"
       end,
       on = function() return "on (+" .. ns.RepTrack.bonusPct() .. "%)" end, off = "off" } },
-  { "slider", "legacyPct", "Rep bonus % (when on)", 0, 50, 1 },
-  { "note", "Set it to your talent's %. Scales the assumed numbers and turn-ins; games you've played already include it." },
+  { "slider", "legacyPct", "Diplomat % (when on)", 0, 10, 2 },
+  { "note", "Diplomat: +2% rep per rank, 10% at 5/5. Scales the assumed numbers and turn-ins; games you've played already include it." },
 
   { "tab", "Stats", "Interface\\Icons\\Spell_Holy_ChampionsBond", "Your record and how far each reputation is from exalted" },
   { "stats" },

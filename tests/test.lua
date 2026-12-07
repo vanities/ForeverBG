@@ -606,7 +606,7 @@ test("legacy +10% rep: found in the legacy trees (auto), or forced on / off; pan
   learned = false; eq(RT.detectLegacy(), 0)
   RT.legacyPct = nil; eq(RT.legacy(), 1); eq(select(2, RT.legacy()), "none")
   ns.db.legacyRep = "on"; eq(RT.legacy(), 1.1)
-  ns.db.legacyPct = 15; eq(math.floor(RT.legacy() * 100 + 0.5), 115, "the Rep bonus slider sets the % when on")
+  ns.db.legacyPct = 6; eq(math.floor(RT.legacy() * 100 + 0.5), 106, "the Rep bonus slider sets the % when on")
   ns.db.legacyPct = 10
   ns.db.legacyRep = "off"; learned = true; eq(RT.legacy(), 1)
   C_Traits, C_Spell = nil, nil; ns.db.legacyRep = "auto"; RT.legacyPct = nil

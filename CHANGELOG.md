@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.12
+- Legacy talent setting is named for the talent, Diplomat (+2% rep per rank, 10% at 5/5); its slider goes 0-10% in
+  2% steps, one per rank. Auto-detect also matches it by name.
+
 ## v1.2.11
 - Warsong Gulch rez bar is up from the start: both graveyards rez on one 30 s cycle that starts when the gates
   open (waves at 0:30, 1:00, ...), so the bar no longer waits for your first death. After a /reload mid-game it

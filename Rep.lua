@@ -140,7 +140,7 @@ R.BONUS_ASSUME = 1.5
 R.MARKS = { win = 3, loss = 1 }
 R.MARK_REP = 100 / 3
 
--- Legacy talent: +x% reputation. Read from the legacy talent trees (Professions / Adventure / Progression): a learned
+-- Legacy talent Diplomat (Resourcefulness tree): +2% reputation per rank, 10% at 5/5. Read from the legacy talent trees (Professions / Adventure / Progression): a learned
 -- node whose name or description mentions reputation, and the percent in it. Settings: auto (this), on (+the
 -- "Rep bonus" slider, ns.db.legacyPct, default 10%), off.
 R.LEGACY_TREES = { 1187, 1188, 1189 }
@@ -168,7 +168,7 @@ function R.detectLegacy()
               local okS, n = pcall(C_Spell.GetSpellName, spell); text = text .. " " .. tostring(okS and ns.safe(n) or "")
               local okDs, ds = pcall(C_Spell.GetSpellDescription, spell); text = text .. " " .. tostring(okDs and ns.safe(ds) or "")
             end
-            if text:lower():find("reputation") then
+            if text:lower():find("reputation") or text:find("Diplomat") then
               local pct = tonumber(text:match("(%d+)%%"))
               return pct or R.LEGACY_DEFAULT
             end
